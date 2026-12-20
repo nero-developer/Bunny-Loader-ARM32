@@ -12,6 +12,7 @@ import dev.bunnyloader.R
  * tom, e o amarelo aparece só no toque.
  */
 object Bl {
+    val TurnOffText = Color(0xFFFF7A72)
     val BackdropTop = Color(0xFF12152B)
     val BackdropBottom = Color(0xFF232A50)
 

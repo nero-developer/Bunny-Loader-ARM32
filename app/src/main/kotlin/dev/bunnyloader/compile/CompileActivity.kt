@@ -60,6 +60,17 @@ object CompilerNative {
 class CompileActivity : ComponentActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
+    private var minimized by mutableStateOf(false)
+
+    private fun minimize(value: Boolean) {
+        minimized = value
+        val flags = android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        val size = if (value) -2 else -1
+        if (value) window.addFlags(flags) else window.clearFlags(flags)
+        window.setGravity(if (value) android.view.Gravity.BOTTOM or android.view.Gravity.END else android.view.Gravity.CENTER)
+        window.setLayout(if (value) (192 * resources.displayMetrics.density).toInt() else size, size)
+    }
+
     private var current by mutableStateOf("")
     private var errors by mutableStateOf<List<String>>(emptyList())
 
@@ -118,7 +129,7 @@ class CompileActivity : ComponentActivity() {
                 setResult(RESULT_FAILED, Intent().putExtra(EXTRA_ERRORS, failures.joinToString("\n")))
                 finish()
             }
-            else -> errors = failures
+            else -> { minimize(false); errors = failures }
         }
     }
 
@@ -130,11 +141,17 @@ class CompileActivity : ComponentActivity() {
 
     @androidx.compose.runtime.Composable
     private fun Screen() {
-        if (errors.isEmpty()) {
-            PixelDialog(tr("CompilingMod", current), onDismiss = {}) {
+        if (minimized) {
+            androidx.activity.compose.BackHandler { minimize(false) }
+            Box(Modifier.padding(end = 12.dp, bottom = 116.dp)) {
+                PixelButton(tr("CompilingMod", current), { minimize(false) }, Modifier.fillMaxWidth(), fontSize = Ts.Small)
+            }
+        } else if (errors.isEmpty()) {
+            PixelDialog(tr("CompilingMod", current), onDismiss = { minimize(true) }) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     AndroidView({ RestartActivity.LoadingStrip(it) }, Modifier.size(84.dp))
                 }
+                PixelButton(tr("Minimize"), { minimize(true) }, Modifier.fillMaxWidth(), fontSize = Ts.Body)
             }
         } else {
             PixelDialog(tr("CompileFailed"), onDismiss = { finish() }) {

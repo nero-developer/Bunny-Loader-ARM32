@@ -745,14 +745,20 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
                 size = Ts.Body, color = Bl.TextFaint)
         }
 
-        Box(Modifier.padding(start = EdgePad, end = EdgePad, top = 10.dp)) {
+        var modpacksOpen by remember { mutableStateOf(false) }
+        Row(
+            Modifier.padding(start = EdgePad, end = EdgePad, top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             PixelButton(
                 if (importing) tr("Importing") else tr("ImportPackage"),
                 { if (!importing) asking = true },
-                Modifier.fillMaxWidth(),
+                Modifier.weight(1f),
                 icon = R.drawable.ic_folder,
             )
+            PixelButton(tr("Modpacks"), { modpacksOpen = true }, Modifier.weight(1f))
         }
+        if (modpacksOpen) ModpacksDialog(shell) { modpacksOpen = false }
         Row(
             Modifier.fillMaxWidth().padding(start = EdgePad, end = EdgePad, top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -880,7 +886,7 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
             val e = packages[index]
             // Ligado: o cartão inteiro fica verde, e a lista se lê de longe.
             val fill = if (e.uid in shell.enabled) Bl.EnabledPanel else Bl.DisabledPanel
-            Box(modifier) {
+            Box(if (selecting && e.uid in selected && !preview) modifier.tremble(e.uid) else modifier) {
             ModRow(e, shell.catalog, {
                 if (!preview) {
                     if (selecting) {
@@ -897,8 +903,10 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
                     { if (!preview) { animateNextMove(e.uid); shell.moveModTo(e.uid, packages[index - 1].uid) } },
                     { if (!preview) { animateNextMove(e.uid); shell.moveModTo(e.uid, packages[index + 1].uid) } })
             }) else null) {
-                if (!selecting) SwitchSprite(e.uid in shell.enabled) {
-                    if (!preview) {
+                SwitchSprite(e.uid in shell.enabled) {
+                    if (selecting && !preview) {
+                        selected = if (e.uid in selected) selected - e.uid else selected + e.uid
+                    } else if (!preview) {
                         // O LazyColumn ancora a rolagem na chave do primeiro item visível.
                         // No topo, a âncora é o item vazio da lista e o cartão desliza;
                         // rolada até este cartão, ela o seguiria e levaria a tela junto:

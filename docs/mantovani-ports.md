@@ -18,3 +18,10 @@ The patches below come from [MantovaniDevTrue](https://github.com/MantovaniDevTr
 | [#35](https://github.com/JonataOliveiraa/Bunny-Loader/pull/35) | Retry pending pack assets and resolve HUD aliases by pack priority. |
 | [#36](https://github.com/JonataOliveiraa/Bunny-Loader/pull/36) | Report import conflicts, cancellations and failed filenames. Count all imported subpacks. |
 | [#38](https://github.com/JonataOliveiraa/Bunny-Loader/pull/38) | Minimize an import to a floating card and reopen it for update or subpack choices. |
+| [#40](https://github.com/JonataOliveiraa/Bunny-Loader/pull/40) | Tap the bunny logo and confirm to hide the overlay until the next game session. |
+
+## Modpacks
+
+The [seven-part Modpacks series](https://github.com/MantovaniDevTrue/Bunny-Loader/tree/stack/modpack-07-export-import) by Mantovani, through `a1f06c04`, adds the local collection, preview, apply, undo and `.blpack` exchange. [PR #29](https://github.com/JonataOliveiraa/Bunny-Loader/pull/29) provides shared selection controls.
+
+The ARMv7 port keeps built-in packages outside shared sets, rejects path separators in package IDs and keeps the outer archive open between nested packages.

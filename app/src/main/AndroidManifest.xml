@@ -112,6 +112,7 @@
 
         <activity
             android:name=".compile.CompileActivity"
+            android:launchMode="singleTop"
             android:exported="false"
             android:process=":compile"
             android:excludeFromRecents="true"

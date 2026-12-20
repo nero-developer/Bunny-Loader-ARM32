@@ -64,22 +64,26 @@ fun SavesCard(modifier: Modifier = Modifier) {
     var report by remember { mutableStateOf<List<Pair<String, Boolean>>>(emptyList()) }
 
     var showTerraria by rememberSaveable { mutableStateOf(false) }
-    var terrariaFolder by remember { mutableStateOf(TerrariaSaves.folder(ctx)) }
+    var terrariaFolders by remember { mutableStateOf(TerrariaSaves.folders(ctx)) }
     var transfer by remember { mutableStateOf<String?>(null) }
 
-    fun copyTerraria(tree: Uri) {
+    var mapFolder by remember { mutableStateOf<TerrariaSaves.MapFolder?>(null) }
+    fun copyTerraria(tree: Uri, extra: Uri? = null) {
         if (busy) return
         busy = true
         scope.launch {
             try {
-                val results = withContext(Dispatchers.IO) { TerrariaSaves.copy(ctx, tree) }
+                val results = withContext(Dispatchers.IO) { TerrariaSaves.copy(ctx, tree, extra) }
+                val missing = results?.firstNotNullOfOrNull { it.exceptionOrNull() as? TerrariaSaves.MapFolder }
+                mapFolder = missing
                 transfer = when {
+                    missing != null -> null
                     results == null -> tr("TerrariaFolderHint")
                     results.isEmpty() -> tr("TerrariaEmpty")
                     else -> tr("TerrariaResult", results.count { it.getOrNull() != null },
                         results.count { it.isSuccess && it.getOrNull() == null }, results.count { it.isFailure })
                 }
-                terrariaFolder = TerrariaSaves.folder(ctx)
+                terrariaFolders = TerrariaSaves.folders(ctx)
                 version++
             } catch (e: java.util.concurrent.CancellationException) {
                 throw e
@@ -91,6 +95,20 @@ fun SavesCard(modifier: Modifier = Modifier) {
         }
     }
 
+    val mapPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val pending = mapFolder
+        mapFolder = null
+        if (pending != null && uri != null) copyTerraria(pending.parent, uri)
+    }
+    mapFolder?.let { pending ->
+        PixelDialog(tr("FromTerraria"), onDismiss = { mapFolder = null }) {
+            PixelText("Terraria → Players → " + pending.name, size = Ts.Body)
+            PixelButton(tr("FromTerraria"), {
+                mapPicker.launch(android.provider.DocumentsContract.buildDocumentUri(pending.parent.authority!!, pending.id))
+            }, Modifier.fillMaxWidth(), icon = R.drawable.ic_folder, fontSize = Ts.Body)
+            PixelButton(tr("Cancel"), { mapFolder = null }, Modifier.fillMaxWidth(), fontSize = Ts.Body)
+        }
+    }
     val treePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) copyTerraria(uri)
     }
@@ -155,15 +173,14 @@ fun SavesCard(modifier: Modifier = Modifier) {
             )
             PixelButton(tr("FromTerraria"), {
                 if (!busy) {
-                    val tree = terrariaFolder
-                    if (tree == null) showTerraria = true else copyTerraria(tree)
+                    showTerraria = true
                 }
             }, Modifier.fillMaxWidth().padding(vertical = 8.dp), icon = R.drawable.ic_folder, fontSize = Ts.Body)
-            terrariaFolder?.let { tree ->
+            if (terrariaFolders.isNotEmpty()) {
                 PixelButton(tr("TerrariaDisconnect"), {
                     if (!busy) {
-                        runCatching { TerrariaSaves.forget(ctx, tree) }
-                        terrariaFolder = TerrariaSaves.folder(ctx)
+                        terrariaFolders.forEach { tree -> runCatching { TerrariaSaves.forget(ctx, tree) } }
+                        terrariaFolders = TerrariaSaves.folders(ctx)
                     }
                 }, Modifier.fillMaxWidth(), fontSize = Ts.Small)
             }
@@ -189,10 +206,13 @@ fun SavesCard(modifier: Modifier = Modifier) {
             PixelText(tr("CloseGameBeforeImport"), size = Ts.Small, color = Bl.TextDim)
             PixelText(tr("TerrariaFolderHint"), size = Ts.Body)
             PixelText(tr("TerrariaVersionHint"), size = Ts.Small, color = Bl.TextDim)
-            PixelButton(tr("FromTerraria"), {
-                showTerraria = false
-                treePicker.launch(null)
-            }, Modifier.fillMaxWidth(), fontSize = Ts.Body)
+            for (kind in SaveFiles.Kind.values()) {
+                PixelButton(kind.dir, {
+                    showTerraria = false
+                    val tree = terrariaFolders.firstOrNull { TerrariaSaves.kind(it) == kind }
+                    if (tree == null) treePicker.launch(TerrariaSaves.initial(kind)) else copyTerraria(tree)
+                }, Modifier.fillMaxWidth(), icon = R.drawable.ic_folder, fontSize = Ts.Body)
+            }
             PixelButton(tr("Cancel"), { showTerraria = false }, Modifier.fillMaxWidth(), fontSize = Ts.Body)
         }
     }

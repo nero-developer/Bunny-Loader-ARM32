@@ -22,9 +22,10 @@ This repository contains the ARMv7 loader. The bundled performance module is exc
 
 ## Mods and saves
 
-- Browse mods, import multiple packages and manage them together.
+- Select packages in bulk or drag across the list.
+- Save a set of mods, preview changes and exchange `.blpack` files under **Packages → Modpacks**. Only install mods from sources you trust.
 - Install [Steam Workshop resource packs](docs/resource-packs-steam-subpacks.md).
-- Use **Import from Terraria** and choose **Terraria → Use this folder** once. The launcher remembers read access. Open the original game first if its folder is missing.
+- Open **Import from Terraria** and select **Players** or **Worlds** under Terraria. Grant read access to each folder once. Some devices also request the character’s map folder. Open Terraria first if it is missing from the picker.
 - Export a world or character to a ZIP. Character archives include explored maps. Saves from a newer game version may not load.
 
 **Source only.** You need your own compatible copy of Terraria Mobile. Back up saves before switching builds.
