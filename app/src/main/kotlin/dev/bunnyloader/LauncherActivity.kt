@@ -62,6 +62,8 @@ import dev.bunnyloader.ui.ExplorarTab
 import dev.bunnyloader.ui.InicioTab
 import dev.bunnyloader.ui.ModBackdrop
 import dev.bunnyloader.ui.ModDetail
+import dev.bunnyloader.ui.AppSplash
+import dev.bunnyloader.ui.ImportOverlay
 import dev.bunnyloader.ui.ModUpdatesDialog
 import dev.bunnyloader.ui.GameBlockedDialog
 import dev.bunnyloader.ui.LanguageConfirmDialog
@@ -100,7 +102,9 @@ class LauncherActivity : ComponentActivity() {
         window.setBackgroundDrawableResource(R.color.splash_background)
         setContent {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                LauncherScreen(model.shell, showDialogs = !model.shell.refreshingPackages)
+                var intro by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+                LauncherScreen(model.shell, showDialogs = !intro && !model.shell.refreshingPackages)
+                if (intro) AppSplash({ !model.shell.refreshingPackages }) { intro = false }
             }
         }
     }
@@ -150,27 +154,6 @@ private fun LauncherScreen(shell: Shell, showDialogs: Boolean) {
     val tabState = rememberSaveableStateHolder()
 
     BackHandler(enabled = openMod != null) { openMod = null }
-
-    if (shell.sodiumRestart != null) {
-        val context = androidx.compose.ui.platform.LocalContext.current
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { shell.finishSodiumActivation(false) },
-            title = { androidx.compose.material3.Text("ARM32 Sodium") },
-            text = { androidx.compose.material3.Text(dev.bunnyloader.ui.tr("SodiumRestartInfo")) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    shell.finishSodiumActivation(true)
-                    val launcher = android.content.ComponentName(context, LauncherActivity::class.java)
-                    context.startActivity(android.content.Intent.makeRestartActivityTask(launcher))
-                }) { androidx.compose.material3.Text(dev.bunnyloader.ui.tr("SodiumRestart")) }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { shell.finishSodiumActivation(false) }) {
-                    androidx.compose.material3.Text(dev.bunnyloader.ui.tr("Cancel"))
-                }
-            },
-        )
-    }
 
     // Voltou do jogo ou do gerenciador de arquivos: relê bunny_packs, que pode
     // ter pacote novo ou editado à mão.
@@ -250,6 +233,10 @@ private fun LauncherScreen(shell: Shell, showDialogs: Boolean) {
                 },
             )
         }
+        if (showDialogs) ImportOverlay(
+            shell,
+            Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 124.dp),
+        )
         if (showDialogs) ModUpdatesDialog(shell)
         blocked?.let { GameBlockedDialog(it) { blocked = null } }
         if (showDialogs && askLanguage) LanguageConfirmDialog {

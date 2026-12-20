@@ -381,6 +381,7 @@
   "ImportReplaceHint": "如果模组已安装（相同的 uid），应用会在替换前询问。",
   "ImportCancelled": "已取消导入。",
   "ImportingPackage": "正在导入资源包",
+  "Minimize": "最小化",
   "PercentDone": "已完成 %1$s%%",
   "UpdateModQuestion": "更新模组？",
   "AlreadyInstalled": "%1$s 已安装。",
@@ -446,10 +447,30 @@
   "SteamLoading": "Loading Steam Workshop...",
   "SteamNoResults": "No public packs found.",
   "TexturesFonts": "Textures/Fonts",
-  "SteamImported": "%1$s imported from Steam."
-  ,"SodiumRestart": "重启"
-  ,"SodiumRestartInfo": "重启加载器以应用更改，并更新设置中的 Sodium 选项。"
-  ,"SodiumScale": "以 75% 分辨率渲染。"
-  ,"SodiumTurbo": "以 50% 分辨率渲染。"
-  ,"SodiumBreak": "向 Unity 请求 120 FPS。"
+  "SteamImported": "%1$s imported from Steam.",
+  "ImportSummary": "已安装 %1$s 个，失败 %2$s 个，取消 %3$s 个",
+  "SelectPackages": "选择",
+  "SelectedCount": "已选 %1$s 个",
+  "EnableSelected": "启用",
+  "DisableSelected": "禁用",
+  "DeleteSelectedConfirm": "删除 %1$s 个包？此操作无法撤销。",
+  "SortNewest": "最新",
+  "ImportBusy": "已有其他导入正在进行",
+  "ImportFailedMore": "另有 %1$s 个失败",
+  "ExportWorld": "导出世界",
+  "ExportCharacter": "导出角色",
+  "ShareSave": "分享 ZIP",
+  "SaveExported": "已导出存档",
+  "SaveWorking": "正在传输存档…",
+  "SaveZipHint": "也可导入 ZIP。导出的角色压缩包包含地图。",
+  "FromTerraria": "从 Terraria 导入",
+  "TerrariaFolderHint": "打开侧边菜单，选择 Terraria，然后点按“使用此文件夹”。BL 会保留读取权限并复制世界、角色和地图，原文件保持不变。",
+  "TerrariaVersionHint": "如果找不到 Terraria，请先启动一次原版游戏。较新版本的存档可能无法加载。",
+  "TerrariaEmpty": "未找到存档。请选择包含 Players 或 Worlds 的 Terraria 主文件夹。",
+  "TerrariaResult": "已复制 %1$s · 已存在 %2$s · 失败 %3$s",
+  "TerrariaDisconnect": "忘记 Terraria 文件夹",
+  "SelectAllPackages": "全选",
+  "ClearPackageSelection": "清除选择",
+  "DragSelectHint": "长按并拖动以选择多个包。",
+  "DiscordMissingSdk": "此版本无法使用 Rich Presence。需要 ARMv7 版 Discord SDK 和应用 ID。"
 }

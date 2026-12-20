@@ -85,7 +85,7 @@ android {
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = if (playBuild) "com.bunnyloader.potatolabs" else "com.bunnyloader"
+        applicationId = if (playBuild || project.hasProperty("bl.arm32Only")) "com.bunnyloader.potatolabs" else "com.bunnyloader"
         minSdk = 24
         targetSdk = if (playBuild) 36 else 34
         versionCode = commitCount
@@ -108,7 +108,7 @@ android {
             else -> "@string/app_name"
         }
         manifestPlaceholders["editorPermission"] =
-            if (playBuild) "com.bunnyloader.potatolabs.permission.EDITOR" else "com.bunnyloader.permission.EDITOR"
+            if (playBuild || project.hasProperty("bl.arm32Only")) "com.bunnyloader.potatolabs.permission.EDITOR" else "com.bunnyloader.permission.EDITOR"
         buildConfigField("boolean", "BENCH", benchBuild.toString())
         buildConfigField("long", "DISCORD_APP_ID", "${if (discordSdk.isFile) discordAppId else 0L}L")
 
@@ -177,6 +177,10 @@ android {
     if (playBuild) assetPacks += ":play_assets"
     // A libmonosgen e as libs nativas da BCL, tiradas do pacote do NuGet (ver
     // fetchMonoRuntime, lá embaixo).
+    if (project.hasProperty("bl.arm32Only")) {
+        sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("generated/ztJniLibs"))
+        sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/ztAssets"))
+    }
     if (csharpEnabled) sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("generated/monoJniLibs"))
 
     packaging {
@@ -572,4 +576,60 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+}
+
+val androidJar = file("${android.sdkDirectory}/platforms/android-${android.compileSdk}/android.jar")
+val d8Jar = android.sdkDirectory.resolve("build-tools").listFiles().orEmpty()
+    .filter { it.resolve("lib/d8.jar").isFile }
+    .maxByOrNull { dir -> dir.name.split('.').fold(0L) { acc, part -> acc * 1000 + (part.toIntOrNull() ?: 0) } }
+    ?.resolve("lib/d8.jar")
+    ?: android.sdkDirectory.resolve("build-tools/${android.buildToolsVersion}/lib/d8.jar")
+val javaBin = File(System.getProperty("java.home"), "bin")
+val cheatBridgeSources = files(
+    fileTree("src/cheatbridge/java"),
+    "src/main/java/bunny/TranslationCatalog.java",
+    "src/main/java/bunny/MenuLocalization.java",
+)
+
+val buildCheatBridgeDex by tasks.registering {
+    val out = layout.buildDirectory.dir("intermediates/cheatbridge")
+    inputs.files(cheatBridgeSources)
+    outputs.dir(out)
+    doLast {
+        val dir = out.get().asFile
+        val classes = dir.resolve("classes")
+        delete(dir)
+        classes.mkdirs()
+        project.exec {
+            commandLine(
+                listOf(
+                    javaBin.resolve("javac").path, "-source", "8", "-target", "8", "-nowarn", "-encoding", "UTF-8",
+                    "-classpath", androidJar.path, "-d", classes.path,
+                ) + cheatBridgeSources.files.map { it.path },
+            )
+        }
+        project.exec {
+            commandLine(
+                listOf(
+                    javaBin.resolve("java").path, "-cp", d8Jar.path, "com.android.tools.r8.D8",
+                    "--release", "--min-api", "24", "--lib", androidJar.path, "--output", dir.path,
+                ) + fileTree(classes).files.map { it.path },
+            )
+        }
+        val dex = dir.resolve("classes.dex").readBytes()
+        dir.resolve("GeneratedCheatBridge.h").bufferedWriter().use { header ->
+            header.appendLine("#pragma once")
+            header.appendLine("#include <cstddef>")
+            header.appendLine("static const unsigned char bl_cheatbridge_dex[] = {")
+            dex.asList().chunked(32).forEach { row ->
+                header.appendLine(row.joinToString(",", postfix = ",") { (it.toInt() and 255).toString() })
+            }
+            header.appendLine("};")
+            header.appendLine("static const size_t bl_cheatbridge_dex_len = sizeof(bl_cheatbridge_dex);")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name.startsWith("configureCMake") || name.startsWith("buildCMake")) dependsOn(buildCheatBridgeDex)
 }

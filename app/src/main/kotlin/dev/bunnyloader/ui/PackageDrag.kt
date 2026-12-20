@@ -158,6 +158,8 @@ internal fun DraggablePackageList(
     uids: List<String>,
     enabledUids: Set<String>,
     reorderEnabled: Boolean,
+    selection: Set<String>?,
+    onSelection: (Set<String>) -> Unit,
     onDrop: (String, String) -> Unit,
     animateMoves: Boolean = false,
     raisedUid: String? = null,
@@ -181,6 +183,38 @@ internal fun DraggablePackageList(
     val gap = with(LocalDensity.current) { 8.dp.toPx() }
     val edge = with(LocalDensity.current) { 48.dp.toPx() }
     val speed = with(LocalDensity.current) { 12.dp.toPx() }
+    val selected by rememberUpdatedState(selection)
+    val select by rememberUpdatedState(onSelection)
+    var finger by remember(uids, selection != null) { mutableStateOf<Float?>(null) }
+    var anchor by remember { mutableStateOf(-1) }
+    var last by remember { mutableStateOf(-1) }
+    var before by remember { mutableStateOf(emptySet<String>()) }
+    fun indexAt(y: Float): Int {
+        val info = state.layoutInfo
+        val point = (y + info.viewportStartOffset).coerceIn(info.viewportStartOffset.toFloat(), info.viewportEndOffset - 1f)
+        val item = info.visibleItemsInfo.firstOrNull { point >= it.offset && point < it.offset + it.size }
+        return item?.uidIndex?.takeIf { it in uids.indices } ?: -1
+    }
+    fun extend(y: Float) {
+        val end = indexAt(y)
+        if (anchor !in uids.indices || end < 0 || end == last) return
+        last = end
+        val range = uids.subList(minOf(anchor, end), maxOf(anchor, end) + 1)
+        select(if (uids[anchor] in before) before - range.toSet() else before + range)
+    }
+    LaunchedEffect(uids, finger != null) {
+        while (finger != null) {
+            withFrameNanos { }
+            val y = finger ?: break
+            val bottom = state.layoutInfo.viewportEndOffset
+            val delta = when {
+                y < edge -> (y - edge) / edge
+                y > bottom - edge -> (y - bottom + edge) / edge
+                else -> 0f
+            }
+            if (delta != 0f && state.scrollBy(speed * delta.coerceIn(-1f, 1f)) != 0f) extend(y)
+        }
+    }
     LaunchedEffect(uids, enabledUids, reorderEnabled) { drag.cancel() }
     LaunchedEffect(drag.current?.uid) {
         while (drag.current != null) {
@@ -196,7 +230,29 @@ internal fun DraggablePackageList(
         Box(modifier.clipToBounds()) {
             LazyColumn(
                 state = state,
-                modifier = Modifier.fillMaxSize().then(if (reorderEnabled) Modifier.pointerInput(drag) {
+                modifier = Modifier.fillMaxSize().then(if (selection != null) Modifier.pointerInput(state, uids) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { start ->
+                            anchor = indexAt(start.y)
+                            if (anchor >= 0) {
+                                before = selected.orEmpty()
+                                last = -1
+                                finger = start.y
+                                vibrateDragStart(vibrator)
+                                extend(start.y)
+                            }
+                        },
+                        onDrag = { change, _ ->
+                            if (finger != null) {
+                                change.consume()
+                                finger = change.position.y
+                                extend(change.position.y)
+                            }
+                        },
+                        onDragEnd = { finger = null },
+                        onDragCancel = { finger = null },
+                    )
+                } else if (reorderEnabled) Modifier.pointerInput(drag) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = { if (drag.start(it.y, latestUids, latestEnabled)) vibrateDragStart(vibrator) },
                         onDrag = { change, amount -> if (drag.current != null) { change.consume(); drag.move(amount.y) } },

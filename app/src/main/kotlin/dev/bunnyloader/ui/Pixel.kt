@@ -153,7 +153,7 @@ fun PixelText(
 ) {
     val edge = with(LocalDensity.current) { 1.dp.toPx() }
     BasicText(
-        text = text,
+        text = remember(text) { TerrariaTags.annotated(text) },
         modifier = modifier,
         style = LocalTextStyle.current.copy(
             color = color, fontFamily = PixelFont, fontSize = size.sp,
@@ -421,7 +421,7 @@ fun PixelButton(
                 PixelIcon(icon, 18.dp, Modifier.padding(end = 8.dp))
             }
             Text(
-                text,
+                remember(text) { TerrariaTags.annotated(text) },
                 fontFamily = PixelFont,
                 fontSize = fontSize.sp,
                 fontWeight = FontWeight.Normal,
@@ -439,7 +439,7 @@ fun PixelTag(text: String, fill: Color = Bl.TitleFill, modifier: Modifier = Modi
             .pixelPanel(fill = fill)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        Text(text, fontFamily = PixelFont, fontSize = Ts.Small.sp, color = Color.White)
+        Text(remember(text) { TerrariaTags.annotated(text) }, fontFamily = PixelFont, fontSize = Ts.Small.sp, color = Color.White)
     }
 }
 

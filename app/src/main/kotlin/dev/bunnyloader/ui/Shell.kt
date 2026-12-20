@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -207,6 +208,8 @@ class Shell(context: Context) {
         private set
     var packages by mutableStateOf(emptyList<Catalog.Entry>())
         private set
+    var removing by mutableStateOf(emptySet<String>())
+        private set
     /** Versão no disco de cada mod instalado, pelo uid: é o que acusa atualização. */
     private var installedVersions by mutableStateOf(emptyMap<String, String>())
 
@@ -290,7 +293,7 @@ class Shell(context: Context) {
      */
     private val mergedCatalog = derivedStateOf {
         val builtIn = entries.map { it.uid }.toSet()
-        (entries + remote.filter { it.uid !in builtIn }).sortedBy { it.manifest.nameFor(UiLocalization.language).lowercase() }
+        (entries + remote.filter { it.uid !in builtIn }).sortedBy { TerrariaTags.plain(it.manifest.nameFor(UiLocalization.language)).lowercase() }
     }
     val catalogEntries: List<Catalog.Entry> get() = mergedCatalog.value
     fun entry(uid: String) = entries.firstOrNull { it.uid == uid }
@@ -342,7 +345,7 @@ class Shell(context: Context) {
         if (updateNotices.isNotEmpty()) return
         val due = dueModUpdates(installedVersions,
             available.associate { it.uid to it.manifest.version }, announced, System.currentTimeMillis())
-        updateNotices = available.filter { it.uid in due }.sortedBy { it.manifest.nameFor(UiLocalization.language).lowercase() }
+        updateNotices = available.filter { it.uid in due }.sortedBy { TerrariaTags.plain(it.manifest.nameFor(UiLocalization.language)).lowercase() }
     }
 
     /**
@@ -497,6 +500,20 @@ class Shell(context: Context) {
     }
 
     /** O import do seletor em andamento: de 0 a 1; null fora dele (a janela de progresso). */
+    var importTitle by mutableStateOf<String?>(null)
+        private set
+    var importIcon by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+        private set
+    var importMinimized by mutableStateOf(false)
+    private var importChainActive = false
+
+    fun resetImportCard() {
+        if (importChainActive) return
+        importTitle = null
+        importIcon = null
+        importMinimized = false
+    }
+
     var importProgress by mutableStateOf<Float?>(null)
         private set
 
@@ -511,7 +528,11 @@ class Shell(context: Context) {
         get() = importProgress != null || pendingUpdate != null || pendingSubpacks != null
 
     fun importPackage(uri: Uri, onResult: (Result<List<ModManifest>>) -> Unit) {
-        if (importBusy) return
+        if (importBusy) {
+            onResult(Result.failure(IllegalStateException(tr("ImportBusy"))))
+            return
+        }
+        importTitle = displayName(sourceContext, uri)
         importProgress = 0f
         scope.launch {
             var shown = -1
@@ -636,6 +657,7 @@ class Shell(context: Context) {
     /** Cola ID/link da Steam Workshop: valida, baixa e importa como resource pack. */
     fun importSteam(input: String, onResult: (Result<List<ModManifest>>) -> Unit) {
         if (importBusy) return
+        importTitle = input
         importProgress = 0f
         scope.launch {
             var shown = -1
@@ -694,11 +716,13 @@ class Shell(context: Context) {
                     pkg.choices.isNotEmpty() -> {
                         importProgress = null
                         pendingResult = onResult
+                        importMinimized = false
                         pendingSubpacks = pkg
                     }
                     pkg.installed != null -> {
                         importProgress = null
                         pendingResult = onResult
+                        importMinimized = false
                         pendingUpdate = pkg
                     }
                     else -> finishImport(pkg, onResult)
@@ -711,7 +735,39 @@ class Shell(context: Context) {
         )
     }
 
-    /** A resposta da pergunta "atualizar?": instala por cima, ou joga o pacote fora. */
+    fun importPackages(uris: List<Uri>, onDone: (Int, Int, List<String>) -> Unit) {
+        if (uris.isEmpty() || importBusy) {
+            onDone(0, 0, if (uris.isEmpty()) emptyList() else listOf(tr("ImportBusy")))
+            return
+        }
+        importChainActive = true
+        var installed = 0
+        var cancelled = 0
+        val failures = mutableListOf<String>()
+        fun next(index: Int) {
+            if (index >= uris.size) {
+                importChainActive = false
+                resetImportCard()
+                onDone(installed, cancelled, failures)
+                return
+            }
+            importPackage(uris[index]) { result ->
+                result.fold(
+                    onSuccess = { installed += it.size },
+                    onFailure = {
+                        if (it is ImportCancelled) cancelled++
+                        else failures += listOfNotNull(
+                            displayName(sourceContext, uris[index]),
+                            it.message?.takeIf(String::isNotBlank),
+                        ).joinToString(": ")
+                    },
+                )
+                next(index + 1)
+            }
+        }
+        next(0)
+    }
+
     fun answerUpdate(update: Boolean) {
         val pkg = pendingUpdate ?: return
         val onResult = pendingResult
@@ -766,24 +822,31 @@ class Shell(context: Context) {
         mutatePackages { catalog.uninstall(uid) }
     }
 
-    var sodiumRestart by mutableStateOf<Boolean?>(null)
-        private set
+    fun uninstallMany(uids: Collection<String>, afterMs: Long = 0) {
+        val targets = uids.toSet() - removing
+        if (targets.isEmpty()) return
+        removing = removing + targets
+        scope.launch {
+            delay(afterMs)
+            mutatePackages { for (uid in targets) catalog.uninstall(uid) }
+            removing = removing - targets
+        }
+    }
 
-    fun finishSodiumActivation(restart: Boolean) {
-        val enabled = sodiumRestart
-        sodiumRestart = null
-        if (restart && enabled != null) applyEnabled(dev.bunnyloader.Arm32Sodium.UID, enabled)
+    fun setEnabledMany(uids: Collection<String>, on: Boolean) {
+        val targets = packages.filter {
+            it.uid in uids && !it.manifest.isOutdated && (it.uid in enabled) != on
+        }
+        if (targets.isEmpty()) return
+        val order = packages.map { it.uid }
+        val changed = if (on) targets.asReversed().fold(order) { acc, e -> ModOrder.activate(acc, e.uid, enabled) } else order
+        for (entry in targets) repo.setEnabled(entry.uid, on)
+        val targetUids = targets.map { it.uid }.toSet()
+        enabled = if (on) enabled + targetUids else enabled - targetUids
+        publishOrder(ModOrder.enabledFirst(changed, enabled))
     }
 
     fun setEnabled(uid: String, on: Boolean) {
-        if (uid == dev.bunnyloader.Arm32Sodium.UID) {
-            sodiumRestart = on
-            return
-        }
-        applyEnabled(uid, on)
-    }
-
-    private fun applyEnabled(uid: String, on: Boolean) {
         val entry = packages.firstOrNull { it.uid == uid } ?: return
         if (entry.manifest.isOutdated || (uid in enabled) == on) return
         val order = packages.map { it.uid }

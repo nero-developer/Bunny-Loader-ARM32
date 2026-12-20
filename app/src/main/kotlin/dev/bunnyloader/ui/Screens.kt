@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
@@ -47,6 +48,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -331,8 +335,9 @@ fun ExplorarTab(shell: Shell, onOpen: (String) -> Unit) {
         all.filter { it.remote?.isNew(now) == true }.sortedByDescending { it.remote?.publishedMillis }
     }
     val newIds = remember(newest) { newest.map { it.uid }.toSet() }
-    val spotlight = remember(newest, type, query) {
-        if (query.isNotBlank()) emptyList() else newest.filter { type in it.manifest.packTypes }.take(NEW_SPOTLIGHT)
+    val spotlight = remember(newest, type, query, sort) {
+        if (query.isNotBlank() || sort == ExploreSort.NEWEST) emptyList()
+        else newest.filter { type in it.manifest.packTypes }.take(NEW_SPOTLIGHT)
     }
     val state = rememberLazyListState()
     LaunchedEffect(type, query, sort) { state.scrollToItem(0) }
@@ -405,11 +410,6 @@ private fun SourceTab(text: String, selected: Boolean, modifier: Modifier, onCli
 @Composable
 private fun SteamExplore(shell: Shell, query: String, modifier: Modifier = Modifier) {
     val state = shell.steamListState
-    shell.importProgress?.let { ImportProgressDialog(it) }
-    shell.pendingUpdate?.let { pkg ->
-        UpdateImportDialog(pkg.manifest, pkg.installed ?: pkg.manifest, shell::answerUpdate)
-    }
-    shell.pendingSubpacks?.let { pkg -> SubpackDialog(pkg, shell::answerSubpacks) }
 
     LaunchedEffect(query) {
         delay(450)
@@ -692,6 +692,13 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
     // texto + deu certo? Uma recusa em verde de sucesso se le como sucesso.
     var aviso by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var asking by remember { mutableStateOf(false) }
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(emptySet<String>()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    LaunchedEffect(shell.packages) {
+        val installed = shell.packages.map { it.uid }.toSet()
+        if (selected.any { it !in installed }) selected = selected intersect installed
+    }
     var steamInput by rememberSaveable { mutableStateOf("") }
     val importing = shell.importProgress != null || shell.pendingUpdate != null ||
         shell.pendingSubpacks != null
@@ -712,16 +719,20 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
     }
 
     val picker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) shell.importPackage(uri, reportImport)
-    }
-    shell.importProgress?.let { ImportProgressDialog(it) }
-    shell.pendingUpdate?.let { pkg ->
-        UpdateImportDialog(pkg.manifest, pkg.installed ?: pkg.manifest, shell::answerUpdate)
-    }
-    shell.pendingSubpacks?.let { pkg ->
-        SubpackDialog(pkg, shell::answerSubpacks)
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.size == 1) {
+            shell.importPackage(uris[0], reportImport)
+        } else if (uris.isNotEmpty()) {
+            shell.importPackages(uris) { installed, cancelled, failures ->
+                val summary = buildString {
+                    append(tr("ImportSummary", installed, failures.size, cancelled))
+                    failures.take(3).forEach { append("\n").append(it) }
+                    if (failures.size > 3) append("\n").append(tr("ImportFailedMore", failures.size - 3))
+                }
+                aviso = summary to failures.isEmpty()
+            }
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -741,6 +752,35 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
                 Modifier.fillMaxWidth(),
                 icon = R.drawable.ic_folder,
             )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = EdgePad, end = EdgePad, top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PixelButton(
+                if (selecting) tr("Cancel") else tr("SelectPackages"),
+                { selecting = !selecting; if (!selecting) selected = emptySet() },
+                Modifier.weight(1f), fontSize = Ts.Body,
+            )
+            if (selecting) {
+                val visible = remember(packages) { packages.map { it.uid }.toSet() }
+                val all = visible.isNotEmpty() && selected.containsAll(visible)
+                PixelButton(tr(if (all) "ClearPackageSelection" else "SelectAllPackages"), {
+                    selected = if (all) selected - visible else selected + visible
+                }, Modifier.weight(1.5f), fontSize = Ts.Small)
+            }
+        }
+        if (confirmDelete) {
+            PixelDialog(tr("Remove"), onDismiss = { confirmDelete = false }) {
+                PixelText(tr("DeleteSelectedConfirm", selected.size), size = Ts.Body, color = Bl.TextDim)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PixelButton(tr("Cancel"), { confirmDelete = false }, Modifier.weight(1f), fontSize = Ts.Body)
+                    PixelButton(tr("Remove"), {
+                        shell.uninstallMany(selected, afterMs = 780)
+                        selected = emptySet(); selecting = false; confirmDelete = false
+                    }, Modifier.weight(1f), fill = Bl.TitleFill, fontSize = Ts.Body)
+                }
+            }
         }
         if (asking) {
             PixelDialog(tr("ImportPackage"), onDismiss = { asking = false }) {
@@ -800,7 +840,25 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
         PackTypeTabs(type, counts, { type = it }, Modifier.padding(start = EdgePad, end = EdgePad, top = 8.dp))
         FilterResultLine(packages.size, query.isNotBlank(), { query = "" },
             Modifier.padding(start = EdgePad, end = EdgePad, top = 6.dp))
-        PixelText(if (manualOrder) tr("ReorderHint")
+        if (selecting && selected.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = EdgePad, end = EdgePad, top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PixelButton(tr("EnableSelected"), {
+                    if (selected.isEmpty()) return@PixelButton
+                    shell.setEnabledMany(selected, true); selected = emptySet(); selecting = false
+                }, Modifier.weight(1f), fontSize = Ts.Body)
+                PixelButton(tr("DisableSelected"), {
+                    if (selected.isEmpty()) return@PixelButton
+                    shell.setEnabledMany(selected, false); selected = emptySet(); selecting = false
+                }, Modifier.weight(1f), fontSize = Ts.Body)
+                PixelButton(tr("Remove"), { if (selected.isNotEmpty()) confirmDelete = true },
+                    Modifier.weight(1f), fontSize = Ts.Body)
+            }
+        }
+        PixelText(if (selecting) tr("SelectedCount", selected.size) + " · " + tr("DragSelectHint")
+                  else if (manualOrder) tr("ReorderHint")
                   else tr("ClearSearchToReorder"), size = Ts.Small, color = Bl.TextFaint,
             modifier = Modifier.padding(start = EdgePad, end = EdgePad, top = 8.dp))
 
@@ -808,9 +866,11 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
             state = state,
             uids = remember(packages) { packages.map { it.uid } },
             enabledUids = shell.enabled,
-            reorderEnabled = manualOrder,
+            reorderEnabled = manualOrder && !selecting,
+            selection = if (selecting) selected else null,
+            onSelection = { selected = it },
             onDrop = shell::moveModTo,
-            animateMoves = animateMoves,
+            animateMoves = animateMoves && shell.removing.isEmpty(),
             raisedUid = movedUid,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             empty = { Empty(if (shell.refreshingPackages && shell.packages.isEmpty()) tr("ReadingPackages")
@@ -820,16 +880,24 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
             val e = packages[index]
             // Ligado: o cartão inteiro fica verde, e a lista se lê de longe.
             val fill = if (e.uid in shell.enabled) Bl.EnabledPanel else Bl.DisabledPanel
-            // As setas movem em relação ao vizinho VISÍVEL: com o filtro de
-            // tipo, o vizinho na ordem completa pode ser de outra lista.
-            ModRow(e, shell.catalog, { if (!preview) onOpen(e.uid) }, modifier, fill = fill, besideIcon = if (manualOrder) ({
+            Box(modifier) {
+            ModRow(e, shell.catalog, {
+                if (!preview) {
+                    if (selecting) {
+                        selected = if (e.uid in selected) selected - e.uid else selected + e.uid
+                    } else onOpen(e.uid)
+                }
+            }, Modifier,
+                fill = fill, besideIcon = if (selecting) ({
+                SelectCheckbox(e.uid in selected)
+            }) else if (manualOrder) ({
                 val canMoveUp = index > 0 && (packages[index - 1].uid in shell.enabled) == (e.uid in shell.enabled)
                 val canMoveDown = index < packages.lastIndex && (packages[index + 1].uid in shell.enabled) == (e.uid in shell.enabled)
-                ModOrderButtons(e.manifest.nameFor(UiLocalization.language), canMoveUp, canMoveDown,
+                ModOrderButtons(TerrariaTags.plain(e.manifest.nameFor(UiLocalization.language)), canMoveUp, canMoveDown,
                     { if (!preview) { animateNextMove(e.uid); shell.moveModTo(e.uid, packages[index - 1].uid) } },
                     { if (!preview) { animateNextMove(e.uid); shell.moveModTo(e.uid, packages[index + 1].uid) } })
             }) else null) {
-                SwitchSprite(e.uid in shell.enabled) {
+                if (!selecting) SwitchSprite(e.uid in shell.enabled) {
                     if (!preview) {
                         // O LazyColumn ancora a rolagem na chave do primeiro item visível.
                         // No topo, a âncora é o item vazio da lista e o cartão desliza;
@@ -842,6 +910,46 @@ fun PacotesTab(shell: Shell, onOpen: (String) -> Unit) {
                         shell.setEnabled(e.uid, e.uid !in shell.enabled)
                     }
                 }
+            }
+            if (e.uid in shell.removing) DustOverlay(e.uid)
+            }
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.DustOverlay(seed: String) {
+    var progress by remember(seed) { mutableStateOf(0f) }
+    LaunchedEffect(seed) {
+        val start = withFrameMillis { it }
+        while (progress < 1f) {
+            withFrameMillis { frame ->
+                progress = ((frame - start) / 720f).coerceIn(0f, 1f)
+            }
+        }
+    }
+    val particles = remember(seed) {
+        val random = kotlin.random.Random(seed.hashCode())
+        val colors = listOf(Bl.TextFaint, Bl.TextDim, Bl.PressedText, Bl.TitleFill)
+        List(140) {
+            listOf(random.nextFloat(), random.nextFloat(), random.nextFloat(), random.nextFloat())
+                .let { it to colors[random.nextInt(colors.size)] }
+        }
+    }
+    Canvas(Modifier.matchParentSize()) {
+        drawRect(Bl.BackdropBottom.copy(alpha = progress * 0.92f), Offset.Zero, size)
+        val half = size.width / 2f * progress
+        drawRect(Bl.BackdropBottom, Offset(size.width / 2f - half, 0f), Size(half * 2f, size.height))
+        for ((values, color) in particles) {
+            val x = values[0] * size.width
+            val y = values[1] * size.height
+            val startAt = kotlin.math.abs(x - size.width / 2f) / (size.width / 2f)
+            if (progress > startAt) {
+                val dt = (progress - startAt) * 1.6f
+                val dir = if (x >= size.width / 2f) 1f else -1f
+                val px = x + dir * (20f + values[2] * 70f) * dt
+                val py = y + (-24f + values[3] * 30f) * dt + 44f * dt * dt
+                drawRect(color, Offset(px, py), Size(5f, 5f))
             }
         }
     }
@@ -956,36 +1064,18 @@ fun ConfigTab(shell: Shell) {
 
     Box {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = EdgePad)) {
-            val options = ctx.getSharedPreferences("settings", 0)
-            if (dev.bunnyloader.Arm32Sodium.UID in shell.enabled) {
-                SectionTitle("ARM32 Sodium")
-                SettingsGroup(
-                    {
-                        var fast by remember { mutableStateOf(options.getBoolean("sodiumFast", false)) }
-                        Setting("Turbo", tr("SodiumTurbo"), fast) {
-                            fast = it
-                            options.edit().putBoolean("sodiumFast", it).apply()
-                        }
-                    },
-                    {
-                        var unlock by remember { mutableStateOf(options.getBoolean("sodiumBreak", false)) }
-                        Setting("FPS Break", tr("SodiumBreak"), unlock) {
-                            unlock = it
-                            options.edit().putBoolean("sodiumBreak", it).apply()
-                        }
-                    },
-                )
-            }
             SectionTitle(tr("Community"))
             DiscordCard()
             Spacer(Modifier.height(10.dp))
             SettingsGroup(
                 {
-                    Setting(
+                    if (remember(ctx) { dev.bunnyloader.game.DiscordPresence.available(ctx) }) Setting(
                         tr("DiscordPresence"),
                         tr("DiscordPresenceDescription"),
                         discordPresence,
                     ) { discordPresence = it; prefs.discordPresence = it }
+                    else PixelText(tr("DiscordMissingSdk"), size = Ts.Small, color = Bl.TextFaint,
+                        modifier = Modifier.padding(12.dp))
                 },
             )
 
@@ -1290,24 +1380,8 @@ private fun Empty(text: String) {
     }
 }
 
-/** A janela do import: a barra e quanto já foi. Não fecha pelo toque fora. */
 @Composable
-private fun ImportProgressDialog(progress: Float) {
-    val pct = (progress.coerceIn(0f, 1f) * 100).toInt()
-    PixelDialog(tr("ImportingPackage"), onDismiss = {}) {
-        Box(Modifier.fillMaxWidth().height(22.dp).pixelPanel(Bl.FrameFill, raised = false)) {
-            Box(
-                Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(22.dp).padding(4.dp)
-                    .background(Bl.Good),
-            )
-        }
-        PixelText(tr("PercentDone", pct), size = Ts.Body, color = Bl.TextDim)
-    }
-}
-
-/** Um pacote de um mod que já está instalado: atualizar ou deixar como está. */
-@Composable
-private fun UpdateImportDialog(file: ModManifest, installed: ModManifest, onAnswer: (Boolean) -> Unit) {
+internal fun UpdateImportDialog(file: ModManifest, installed: ModManifest, onAnswer: (Boolean) -> Unit) {
     PixelDialog(tr("UpdateModQuestion"), onDismiss = { onAnswer(false) }) {
         PixelText(tr("AlreadyInstalled", installed.nameFor(UiLocalization.language)), size = Ts.Body)
         PixelText(tr("InstalledVersionAndFile", installed.version, file.version),
@@ -1327,7 +1401,7 @@ private fun UpdateImportDialog(file: ModManifest, installed: ModManifest, onAnsw
 }
 
 @Composable
-private fun SubpackDialog(
+internal fun SubpackDialog(
     staged: ModRepository.StagedPackage,
     onAnswer: (Set<String>?) -> Unit,
 ) {

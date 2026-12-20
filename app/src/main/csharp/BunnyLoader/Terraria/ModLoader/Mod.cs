@@ -95,7 +95,24 @@ public abstract class Mod
 
     public bool FileExists(string name) => ResolveFile(name) is string path && File.Exists(path);
 
-    public byte[] GetFileBytes(string name) => File.ReadAllBytes(ExistingFile(name));
+    public byte[] GetFileBytes(string name)
+    {
+        string file = ExistingFile(name);
+        if (IntPtr.Size == 4 && Uid == "6cad87b6-2e2d-44c3-85cf-9da31f059672" && name == "lib/libzt.so")
+        {
+            using var input = File.OpenRead(file);
+            Span<byte> header = stackalloc byte[20];
+            if (input.Read(header) == header.Length && header[..5].SequenceEqual("\u007fELF\u0002"u8) &&
+                header[18] == 183 && header[19] == 0)
+            {
+                string? arm = Environment.GetEnvironmentVariable("BL_ARMV7_LIBZT");
+                if (string.IsNullOrEmpty(arm) || !File.Exists(arm))
+                    throw new FileNotFoundException("This build needs libzt for armeabi-v7a.");
+                file = arm;
+            }
+        }
+        return File.ReadAllBytes(file);
+    }
 
     public Stream GetFileStream(string name, bool newFileStream = false) => File.OpenRead(ExistingFile(name));
 

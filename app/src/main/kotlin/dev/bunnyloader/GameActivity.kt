@@ -113,7 +113,6 @@ class GameActivity : Activity() {
         BootLog.add(this, "runtime loaded")
 
         // Depois das libs do jogo carregadas: a sonda precisa achar a libil2cpp.
-        val sodium = Arm32Sodium(this)
         if (ENABLE_NATIVE_CORE) startNativeCore() else
             BootLog.add(this, "native core DISABLED")
 
@@ -130,8 +129,7 @@ class GameActivity : Activity() {
         mUnityPlayer = unity.playerInstance()
         BootLog.add(this, "UnityPlayer created")
         host = unity
-        setContentView(sodium.wrap(this, view))
-        getSurfaceView()?.let { sodium.attach(it) }
+        setContentView(view)
         view.requestFocus()
         BootLog.add(this, "=== UnityPlayer running ===")
     }
@@ -172,6 +170,10 @@ class GameActivity : Activity() {
         val session = ServerSync.takeSession(this)
         if (session != null) Log.i(TAG, "mod sync: opening with the server's ${session.mods.size} packages")
         val enabledMods = session?.mods ?: repo.enabledSpecs()
+        if (!android.os.Process.is64Bit()) {
+            val lib = File(applicationInfo.nativeLibraryDir, "libzt.so")
+            if (lib.isFile) android.system.Os.setenv("BL_ARMV7_LIBZT", lib.path, true)
+        }
         val ok = runCatching {
             NativeBridge.init(
                 NativeConfig(
@@ -362,7 +364,7 @@ class GameActivity : Activity() {
         BootLog.fail(this, what, t)
         if (t != null) logFailure(what, t) else Log.e(TAG, "FAILED: $what")
         val detail = t?.describe() ?: "no details"
-        Toast.makeText(this, "$what: $detail", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, dev.bunnyloader.ui.TerrariaTags.plain("$what: $detail"), Toast.LENGTH_LONG).show()
         finish()
     }
 }

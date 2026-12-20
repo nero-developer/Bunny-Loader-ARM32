@@ -4,7 +4,6 @@
 #include "il2cpp/Api.h"
 #include "il2cpp/Resolver.h"
 
-#include <cstdlib>
 #include <atomic>
 #include <cstdint>
 
@@ -14,32 +13,25 @@ namespace {
 
 using SetTargetFn = void (*)(int32_t, const MethodInfo*);
 SetTargetFn g_origSetTarget = nullptr;
-bool g_fpsBreak = false;
 
 const MethodInfo* g_getTarget60 = nullptr;
 const MethodInfo* g_setTarget60 = nullptr;
-const MethodInfo* g_getUnityTarget = nullptr;
 std::atomic<bool> g_reapply{false};
 
 void hkSetTargetFrameRate(int32_t value, const MethodInfo* m) {
-    const int target = g_fpsBreak ? 120 : 61;
-    g_origSetTarget(value == 60 ? target : value, m);
+    g_origSetTarget(value == 60 ? 61 : value, m);
 }
 
 }
 
 void installFramePacing() {
     auto& a = il2cpp::api();
-#if defined(__arm__)
-    g_fpsBreak = std::getenv("BL_ARM32_FPS_BREAK") != nullptr;
-#endif
     Il2CppClass* app = il2cpp::findClass({"UnityEngine", "Application", {}});
     const MethodInfo* set = app ? a.class_get_method_from_name(app, "set_targetFrameRate", 1) : nullptr;
     if (!set || !hook::install(set, hkSetTargetFrameRate, &g_origSetTarget)) {
         BL_ERROR("frames: Application.set_targetFrameRate not hooked; on a 90 Hz screen the game runs at 45 fps");
         return;
     }
-    g_getUnityTarget = g_fpsBreak ? a.class_get_method_from_name(app, "get_targetFrameRate", 0) : nullptr;
     Il2CppClass* main = il2cpp::findClass({"Terraria", "Main", {}});
     g_getTarget60 = main ? a.class_get_method_from_name(main, "get_Setting_Target60FPS", 0) : nullptr;
     g_setTarget60 = main ? a.class_get_method_from_name(main, "set_Setting_Target60FPS", 1) : nullptr;
@@ -54,12 +46,7 @@ void tickFramePacing() {
     const SetFn set = reinterpret_cast<SetFn>(il2cpp::methodPointer(g_setTarget60));
     set(!target60, g_setTarget60);
     set(target60, g_setTarget60);
-    if (g_fpsBreak && g_getUnityTarget) {
-        using GetTargetFn = int32_t (*)(const MethodInfo*);
-        const auto getTarget = reinterpret_cast<GetTargetFn>(il2cpp::methodPointer(g_getUnityTarget));
-        if (getTarget) BL_INFO("ARM32 Sodium: Unity frame rate target = %d", getTarget(g_getUnityTarget));
-    }
-    BL_INFO("frames: target reset by the game (Setting_Target60FPS = %s)", target60 ? "yes" : "no");
+    BL_INFO("frames: target reset by the game (Setting_Target60FPS = %s; 60 becomes 61)", target60 ? "yes" : "no");
 }
 
 }

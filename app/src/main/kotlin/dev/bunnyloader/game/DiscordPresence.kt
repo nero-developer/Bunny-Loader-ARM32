@@ -29,9 +29,17 @@ object DiscordPresence {
     private var startedAt = 0L
     private var hidden = false
 
+    fun available(context: android.content.Context): Boolean {
+        if (BuildConfig.DISCORD_APP_ID == 0L) return false
+        return runCatching {
+            Class.forName("com.discord.socialsdk.DiscordSocialSdkInit", false, context.classLoader)
+            (context.classLoader as dalvik.system.BaseDexClassLoader).findLibrary("discord_partner_sdk") != null
+        }.getOrDefault(false)
+    }
+
     fun start(activity: Activity, modUids: List<String>) {
         if (handler != null) return
-        if (!Prefs(activity).discordPresence || BuildConfig.DISCORD_APP_ID == 0L) return
+        if (!Prefs(activity).discordPresence || !available(activity)) return
         if (!NativeBridge.ensureLoaded()) return
         val init = runCatching { Class.forName("com.discord.socialsdk.DiscordSocialSdkInit") }.getOrNull() ?: run {
             Log.i(TAG, "Discord SDK not in this build")
@@ -104,7 +112,7 @@ object DiscordPresence {
     }
 
     private fun modsLine(names: List<String>, total: Int): String {
-        val shown = names.map(::shorten)
+        val shown = names.map { shorten(dev.bunnyloader.ui.TerrariaTags.plain(it)) }
         val rest = total - shown.size
         return when {
             shown.isEmpty() -> "No mods"

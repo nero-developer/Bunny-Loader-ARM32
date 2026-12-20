@@ -227,6 +227,8 @@ class ModSources(val root: File, private val basicSwordImage: (() -> InputStream
 
     private fun validate(directory: File, manifest: ModManifest) {
         check(manifest.hasValidUid, "O UID do manifesto deve ser um UUID canônico em minúsculas")
+        check(manifest.uid != "2ff5d2dd-4af1-4cf4-b33c-d38f4eedd216" && !manifest.id.equals("ARM32Sodium", true),
+            "ARM32 Sodium is built into Bunny Loader")
         check(ID.matches(manifest.id), "O ID do manifesto é inválido")
         check(manifest.name.isNotBlank(), "O nome do mod não pode ficar vazio")
         check(manifest.version.isNotBlank() && manifest.version.none { it.isISOControl() }, "A versão do mod é inválida")

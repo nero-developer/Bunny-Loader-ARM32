@@ -12,6 +12,10 @@ namespace Terraria.Graphics.Shaders
             ShaderHandles.Keep(Pointer);
         }
 
+#if BL_ARM32
+        public void Apply() => Apply(default(GameNullable<DataStructures.DrawData>));
+#endif
+
         public void Apply(GameNullable<DataStructures.DrawData> drawData = default)
         {
             Apply_(drawData);

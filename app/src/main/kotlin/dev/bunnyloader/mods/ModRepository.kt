@@ -43,12 +43,16 @@ class ModRepository(private val context: Context) {
      * disco pode ter sobra de uma versao anterior, e o que esta funcao devolve
      * e exatamente a lista que vai para o nucleo nativo carregar.
      */
+    private fun reserved(m: ModManifest): Boolean =
+        m.uid.equals("2ff5d2dd-4af1-4cf4-b33c-d38f4eedd216", true) || m.id.equals("ARM32Sodium", true) ||
+            m.name.filter { it.isLetterOrDigit() }.equals("ARM32Sodium", true)
+
     fun list(): List<ModManifest> {
         val found = modsDir.listFiles().orEmpty()
         .filter { it.isDirectory && !it.name.startsWith('.') }
         .mapNotNull { dir -> readManifest(dir)?.let { dir to it } }
         .filter { (_, m) -> m.hasValidUid }
-        .filter { (_, m) -> m.uid != dev.bunnyloader.Arm32Sodium.UID || dev.bunnyloader.Arm32Sodium.supported }
+        .filterNot { (_, m) -> reserved(m) }
         .mapNotNull { (dir, m) -> reclassify(dir, m).takeIf { settle(dir, it) } }
         .distinctBy { it.uid }
         val saved = savedOrder()
@@ -271,7 +275,7 @@ class ModRepository(private val context: Context) {
     }
 
     private fun checkManifest(root: File, manifest: ModManifest, resourcePackOnly: Boolean) {
-        require(manifest.uid != dev.bunnyloader.Arm32Sodium.UID) { "ARM32 Sodium is bundled with the launcher" }
+        require(!reserved(manifest)) { "ARM32 Sodium is bundled with the launcher" }
         require(manifest.hasValidUid) {
             if (manifest.uid.isBlank()) {
                 "pacote sem uid. Todo mod precisa de um uid emitido pelo site " +
@@ -479,6 +483,7 @@ class ModRepository(private val context: Context) {
 
     /** Empacota o estado atual da pasta do mod como um ZIP .bl reimportável. */
     fun export(uid: String, uri: Uri): Result<Unit> = runCatching {
+        require(uid != "2ff5d2dd-4af1-4cf4-b33c-d38f4eedd216") { "ARM32 Sodium is built into Bunny Loader" }
         val dir = requireNotNull(dirOf(uid)) { "mod $uid não encontrado" }
         require(readManifest(dir)?.uid == uid) { "manifesto inválido de $uid" }
         val base = dir.canonicalFile
@@ -563,6 +568,7 @@ class ModRepository(private val context: Context) {
         }
 
     fun nativeEntry(m: ModManifest): String? {
+        if (reserved(m)) return null
         if (m.packType == PackType.MOD) return entryName(m.uid)
         val dir = dirOf(m.uid)
         val kinds = buildList {
@@ -585,15 +591,12 @@ class ModRepository(private val context: Context) {
     /** O pacote esta no disco: script de mod, imagens de textura ou fontes no lugar. */
     fun hasEntry(uid: String): Boolean {
         val dir = dirOf(uid) ?: return false
-        if (uid == dev.bunnyloader.Arm32Sodium.UID) {
-            return dev.bunnyloader.Arm32Sodium.supported && readManifest(dir)?.uid == uid
-        }
         return entryOf(dir) != null
     }
 
     private fun entryOf(dir: File): File? {
         val m = readManifest(dir) ?: return null
-        if (m.uid == dev.bunnyloader.Arm32Sodium.UID) return null
+        if (dir.name == "2ff5d2dd-4af1-4cf4-b33c-d38f4eedd216" || reserved(m)) return null
         if (m.packType == PackType.TEXTURE) return TexturePackFiles.images(dir)?.takeIf { TexturePackFiles.hasImages(dir) }
         if (m.packType == PackType.FONT) return TexturePackFiles.fonts(dir)?.takeIf { TexturePackFiles.hasFonts(dir) }
         if (m.packType == PackType.SOUND) {

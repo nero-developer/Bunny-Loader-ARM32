@@ -381,6 +381,7 @@
   "ImportReplaceHint": "Si el mod ya está instalado (mismo uid), la app pregunta antes de reemplazarlo.",
   "ImportCancelled": "Importación cancelada.",
   "ImportingPackage": "Importando paquete",
+  "Minimize": "Minimizar",
   "PercentDone": "%1$s%% completado",
   "UpdateModQuestion": "¿Actualizar mod?",
   "AlreadyInstalled": "%1$s ya está instalado.",
@@ -446,10 +447,30 @@
   "SteamLoading": "Loading Steam Workshop...",
   "SteamNoResults": "No public packs found.",
   "TexturesFonts": "Textures/Fonts",
-  "SteamImported": "%1$s imported from Steam."
-  ,"SodiumRestart": "Reiniciar"
-  ,"SodiumRestartInfo": "Reinicia el launcher para aplicar el cambio y actualizar las opciones de Sodium en Configuración."
-  ,"SodiumScale": "Renderiza al 75% de resolución."
-  ,"SodiumTurbo": "Renderiza al 50% de resolución."
-  ,"SodiumBreak": "Solicita 120 FPS a Unity."
+  "SteamImported": "%1$s imported from Steam.",
+  "ImportSummary": "%1$s instalados, %2$s fallaron, %3$s cancelados",
+  "SelectPackages": "Seleccionar",
+  "SelectedCount": "%1$s seleccionados",
+  "EnableSelected": "Activar",
+  "DisableSelected": "Desactivar",
+  "DeleteSelectedConfirm": "¿Eliminar %1$s paquetes? No se puede deshacer.",
+  "SortNewest": "Más recientes",
+  "ImportBusy": "Ya hay otra importación en curso",
+  "ImportFailedMore": "y %1$s más que fallaron",
+  "ExportWorld": "Exportar mundo",
+  "ExportCharacter": "Exportar personaje",
+  "ShareSave": "Compartir ZIP",
+  "SaveExported": "Partida exportada",
+  "SaveWorking": "Transfiriendo partida…",
+  "SaveZipHint": "También puedes importar un ZIP. El ZIP del personaje incluye sus mapas.",
+  "FromTerraria": "Importar de Terraria",
+  "TerrariaFolderHint": "Abre el menú lateral, selecciona Terraria y pulsa Usar esta carpeta. Se conserva el acceso de lectura para copiar mundos, personajes y mapas sin modificar los originales.",
+  "TerrariaVersionHint": "Si no ves Terraria, ábrelo una vez. Las partidas de versiones más recientes podrían no abrirse.",
+  "TerrariaEmpty": "No hay partidas. Elige la carpeta principal de Terraria que contiene Players o Worlds.",
+  "TerrariaResult": "Copiados %1$s · Existentes %2$s · Errores %3$s",
+  "TerrariaDisconnect": "Olvidar carpeta de Terraria",
+  "SelectAllPackages": "Seleccionar todo",
+  "ClearPackageSelection": "Borrar selección",
+  "DragSelectHint": "Mantén pulsado y arrastra para seleccionar paquetes.",
+  "DiscordMissingSdk": "Rich Presence no está disponible. Se necesitan el SDK de Discord para ARMv7 y el ID de la aplicación."
 }

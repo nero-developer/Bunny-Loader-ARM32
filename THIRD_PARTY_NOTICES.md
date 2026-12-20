@@ -381,3 +381,7 @@ Bunny Loader's license grants no rights over the following. They belong to their
 - **Andy Bold** — the font of the launcher and the in-game menu. Digitized data © The Monotype Corporation; Andy is a trademark of The Monotype Corporation. It is not in this repository; builds without it use an open font (see `app/src/fontFallback/`).
 - **Unity Android Player classes** (`app/libs/unity-classes.jar`) — © Unity Technologies. Not in this repository; where they come from is described in `app/libs/README.md`.
 - **Mods and texture packs** — each one belongs to its author and carries its own license in its package (`license.md`, `authors/`).
+
+### ZeroTier Sockets on ARMv7
+
+The optional multiplayer compatibility build uses [libzt](https://github.com/zerotier/libzt/tree/a707ea6ae0910efdc1125d04758c411e2e9ea4f9) and its pinned dependencies. Copyright ZeroTier, Inc. The build copies the [Business Source License 1.1 and additional terms](https://github.com/zerotier/libzt/blob/a707ea6ae0910efdc1125d04758c411e2e9ea4f9/LICENSE.txt) to `assets/legal/LICENSE-libzt.txt`. Multiplayer Mod by RZ remains a separate download.

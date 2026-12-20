@@ -270,7 +270,7 @@ private fun rememberPages(entry: Catalog.Entry, catalog: Catalog): List<Page> {
     val language = UiLocalization.language
     val media = LocalRemoteMedia.current(entry)
     // A chegada do Markdown remoto e a troca de idioma invalidam a mesma leitura.
-    return key(media, catalog, language) {
+    return key(entry.uid, catalog, language) {
         val pages by produceState<List<Page>>(listOf(Page.Description(emptyList())), media, catalog, language) {
             value = withContext(MediaDispatcher) { readPages(media, catalog, language) }
         }
@@ -431,7 +431,7 @@ private fun Header(
                     fill = buttons.fill, textColor = buttons.text, pressedFill = buttons.pressed,
                 )
             }
-            PixelButton(tr("ExportBl"), {
+            if (entry.uid != "2ff5d2dd-4af1-4cf4-b33c-d38f4eedd216") PixelButton(tr("ExportBl"), {
                 exporter.launch("${m.id.replace(Regex("[^A-Za-z0-9._-]"), "_")}.bl")
             }, Modifier.fillMaxWidth().padding(top = 8.dp), icon = R.drawable.ic_folder,
                 fontSize = Ts.Body,
@@ -699,13 +699,11 @@ fun AuthorAvatar(author: Author, entry: Catalog.Entry, catalog: Catalog, size: D
         contentAlignment = Alignment.Center,
     ) {
         if (bmp != null) {
-            // Arte menor que o quadro amplia sem filtro (pixel quadrado); foto
-            // maior encolhe com filtro, senão vira serrilhado.
-            Image(bmp, author.name, contentScale = ContentScale.Crop,
+            Image(bmp, TerrariaTags.plain(author.name), contentScale = ContentScale.Crop,
                 filterQuality = if (bmp.width < sizePx) FilterQuality.None else FilterQuality.Medium,
                 modifier = Modifier.fillMaxSize().padding(2.dp))
         } else {
-            PixelText(author.name.take(1).uppercase(), size = if (size >= 40.dp) Ts.Big else Ts.Tiny)
+            PixelText(TerrariaTags.plain(author.name).take(1).uppercase(), size = if (size >= 40.dp) Ts.Big else Ts.Tiny)
         }
     }
 }
@@ -714,8 +712,9 @@ private fun findAvatar(author: Author, entry: Catalog.Entry, catalog: Catalog): 
     val candidates = if (author.avatar.isNotBlank()) {
         listOf(author.avatar)
     } else {
-        val slug = author.name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
-        listOf(author.name, slug).distinct().filter { it.isNotBlank() }
+        val plainName = TerrariaTags.plain(author.name)
+        val slug = plainName.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+        listOf(plainName, slug).distinct().filter { it.isNotBlank() }
             .flatMap { base -> AVATAR_EXTENSIONS.map { "$base.$it" } }
     }
     return candidates.asSequence()

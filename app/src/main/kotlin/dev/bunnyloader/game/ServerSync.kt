@@ -193,7 +193,7 @@ object ServerSync {
         val shop = if (!RemoteCatalog.ENABLED) emptyList()
         else runCatching { runBlocking { store.refresh() } }.getOrElse { store.cached() }
             .entries.mapNotNull { it.remote }
-        val installed = repo.list()
+        val installed = repo.list().filterNot { it.uid == "2ff5d2dd-4af1-4cf4-b33c-d38f4eedd216" }
         return ServerModSync.plan(offer.mods, installed, shop,
             installed.filter { repo.isEnabled(it.uid) }.map { it.uid }.toSet())
     }

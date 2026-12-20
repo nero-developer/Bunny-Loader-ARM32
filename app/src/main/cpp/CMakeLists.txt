@@ -46,6 +46,7 @@ if(ANDROID_ABI STREQUAL "armeabi-v7a")
 endif()
 
 target_include_directories(bunny PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../build/intermediates/cheatbridge
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_BINARY_DIR}/gen)
 

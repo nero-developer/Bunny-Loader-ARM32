@@ -130,13 +130,13 @@ class CompileActivity : ComponentActivity() {
 
     @androidx.compose.runtime.Composable
     private fun Screen() {
-        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AndroidView({ RestartActivity.LoadingStrip(it) }, Modifier.size(84.dp))
-                PixelText(tr("CompilingMod", current), size = Ts.Body)
+        if (errors.isEmpty()) {
+            PixelDialog(tr("CompilingMod", current), onDismiss = {}) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    AndroidView({ RestartActivity.LoadingStrip(it) }, Modifier.size(84.dp))
+                }
             }
-        }
-        if (errors.isNotEmpty()) {
+        } else {
             PixelDialog(tr("CompileFailed"), onDismiss = { finish() }) {
                 Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
                     errors.forEach { PixelText(it, size = Ts.Small, color = Bl.TextFaint) }
@@ -203,18 +203,6 @@ class CompileActivity : ComponentActivity() {
         fun gameIntent(context: Context): Intent =
             compileIntent(context) ?: gameStart(context)
 
-        private fun gameStart(context: Context): Intent {
-            val prefs = context.getSharedPreferences("settings", 0)
-            val sodium = dev.bunnyloader.Arm32Sodium.UID
-            val enabled = if (dev.bunnyloader.Arm32Sodium.supported) {
-                val repo = ModRepository(context)
-                repo.hasEntry(sodium) && repo.isEnabled(sodium)
-            } else false
-            return Intent(context, GameActivity::class.java).apply {
-                putExtra("sodium", enabled)
-                putExtra("sodiumFast", prefs.getBoolean("sodiumFast", false))
-                putExtra("sodiumBreak", prefs.getBoolean("sodiumBreak", false))
-            }
-        }
+        private fun gameStart(context: Context) = Intent(context, GameActivity::class.java)
     }
 }

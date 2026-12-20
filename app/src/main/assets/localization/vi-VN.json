@@ -381,6 +381,7 @@
   "ImportReplaceHint": "Nếu mod đã được cài (cùng uid), ứng dụng sẽ hỏi trước khi thay thế.",
   "ImportCancelled": "Đã hủy nhập.",
   "ImportingPackage": "Đang nhập gói",
+  "Minimize": "Thu nhỏ",
   "PercentDone": "Đã xong %1$s%%",
   "UpdateModQuestion": "Cập nhật mod?",
   "AlreadyInstalled": "%1$s đã được cài.",
@@ -446,10 +447,30 @@
   "SteamLoading": "Loading Steam Workshop...",
   "SteamNoResults": "No public packs found.",
   "TexturesFonts": "Textures/Fonts",
-  "SteamImported": "%1$s imported from Steam."
-  ,"SodiumRestart": "Khởi động lại"
-  ,"SodiumRestartInfo": "Khởi động lại loader để áp dụng thay đổi và cập nhật các tùy chọn Sodium trong Cài đặt."
-  ,"SodiumScale": "Kết xuất ở 75% độ phân giải."
-  ,"SodiumTurbo": "Kết xuất ở 50% độ phân giải."
-  ,"SodiumBreak": "Yêu cầu Unity chạy 120 FPS."
+  "SteamImported": "%1$s imported from Steam.",
+  "ImportSummary": "Đã cài %1$s, thất bại %2$s, đã hủy %3$s",
+  "SelectPackages": "Chọn",
+  "SelectedCount": "Đã chọn %1$s",
+  "EnableSelected": "Bật",
+  "DisableSelected": "Tắt",
+  "DeleteSelectedConfirm": "Xóa %1$s gói? Không thể hoàn tác.",
+  "SortNewest": "Mới nhất",
+  "ImportBusy": "Đang nhập một gói khác",
+  "ImportFailedMore": "và %1$s tệp nữa bị lỗi",
+  "ExportWorld": "Xuất thế giới",
+  "ExportCharacter": "Xuất nhân vật",
+  "ShareSave": "Chia sẻ ZIP",
+  "SaveExported": "Đã xuất bản lưu",
+  "SaveWorking": "Đang chuyển bản lưu…",
+  "SaveZipHint": "Bạn cũng có thể nhập ZIP. Tệp ZIP của nhân vật có cả bản đồ.",
+  "FromTerraria": "Nhập từ Terraria",
+  "TerrariaFolderHint": "Mở menu bên, chọn Terraria rồi chọn Dùng thư mục này. BL ghi nhớ quyền đọc và sao chép thế giới, nhân vật và bản đồ mà vẫn giữ nguyên bản gốc.",
+  "TerrariaVersionHint": "Nếu không thấy Terraria, hãy mở trò chơi một lần. Bản lưu từ phiên bản mới hơn có thể không mở được.",
+  "TerrariaEmpty": "Không có bản lưu. Chọn thư mục chính của Terraria chứa Players hoặc Worlds.",
+  "TerrariaResult": "Đã chép %1$s · Đã có %2$s · Lỗi %3$s",
+  "TerrariaDisconnect": "Quên thư mục Terraria",
+  "SelectAllPackages": "Chọn tất cả",
+  "ClearPackageSelection": "Bỏ chọn",
+  "DragSelectHint": "Nhấn giữ và kéo qua các gói để chọn.",
+  "DiscordMissingSdk": "Rich Presence cần Discord SDK cho ARMv7 và ID ứng dụng."
 }

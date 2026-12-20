@@ -2,14 +2,22 @@
 
 ## Unreleased
 
-### ARM32 Sodium and mod compatibility
+### Launcher and ARMv7 runtime
 
-- Ship ARM32 Sodium in `assets/mods/arm32-sodium` with a manifest, icon, localized summary, English and Brazilian Portuguese descriptions, and three Galaxy A13 screenshots.
-- Install the package on first launch or upgrade. Migrate the old launcher switch once, retain Turbo and FPS Break preferences, and use the installed mod's activation state for subsequent launches.
-- Use the same switch on the package card and mod details page. Confirm the restart before saving the change. Hide the performance controls while the mod is disabled.
-- Keep surface setup in the Android client and frame pacing in the native runtime. Exclude the reserved package UID from external imports and C# compilation. Log Unity's target after the game resets it with FPS Break enabled.
-- Scale the Unity surface to 75% by default or 50% in Turbo, with a 480-pixel floor on the short side. Scale touch coordinates with the surface. Disable Sodium for native resolution.
-- FPS Break requests 120 FPS when Unity receives a 60 FPS target. Device pacing still applies. The simulation and multiplayer tick rate are unchanged.
+- Port [Mantovani’s twelve follow-up PRs](docs/mantovani-ports.md), including touch regions, item slots, map colors, package selection, import reports, tag rendering and HUD textures.
+- Build a single Bunny Loader package under `com.bunnyloader.potatolabs`. Back up saves before changing package or signing key.
+- Import worlds, characters and their maps directly through Terraria’s Android document provider. Keep only read access and let the user release it. Compare existing copies, including maps, before allocating a new name.
+- Export worlds and characters with supported mod sidecars. Include character maps. Import standalone saves or ZIP archives without overwriting an existing save.
+- Select the bundled ARMv7 libzt only when Multiplayer Mod requests its embedded ARM64 library. Keep the original mod archive unchanged.
+
+### Packages and compatibility
+
+- Port [#38](https://github.com/JonataOliveiraa/Bunny-Loader/pull/38) by MantovaniDevTrue and keep import progress visible across tabs.
+- Add select-all for the current filter, drag selection with edge scrolling and a compact compilation dialog.
+- Keep descriptions visible while remote media downloads and restore the short startup animation.
+- Reserve the built-in performance module identity. Public builds omit its package and implementation.
+- Provide a parameterless MiscShaderData.Apply overload for older ARMv7 mod callers.
+- Show a message when the optional Discord SDK or its app ID is missing.
 - Pass large list and dictionary values inline on ARMv7. This fixes the startup crash seen when registering Split bestiary data on the Galaxy A13.
 - Restore legacy by-value getters alongside static ref-readonly properties in the ARM32 runtime at build time. Mod assemblies stay untouched.
 - Exclude the duplicate collision declaration from ARM32 builds.

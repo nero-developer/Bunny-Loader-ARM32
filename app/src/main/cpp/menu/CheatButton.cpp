@@ -14,7 +14,7 @@
 #include "menu/ModMenu.h"
 #include "content/npcs/ModNpcs.h"
 #include "menu/Powers.h"
-#include "menu/CheatBridgeDex.h"
+#include "GeneratedCheatBridge.h"
 #include "menu/DevTools.h"
 #include "script/api/Console.h"
 
