@@ -4,10 +4,10 @@
 
 ### Launcher and ARMv7 runtime
 
-- Add [Mantovani’s Modpacks](docs/mantovani-ports.md#modpacks), restore animated selection and allow minimizing the compilation dialog.
+- Add [Mantovani’s Modpacks](Docs/mantovani-ports.md#modpacks), restore animated selection and allow minimizing the compilation dialog.
 - Port [#40](https://github.com/JonataOliveiraa/Bunny-Loader/pull/40) to disable the in-game mod menu for the current session.
 - Request Players and Worlds separately through the Android document picker.
-- Port [Mantovani’s follow-up PRs](docs/mantovani-ports.md), including touch regions, item slots, map colors, package selection, import reports, tag rendering and HUD textures.
+- Port [Mantovani’s follow-up PRs](Docs/mantovani-ports.md), including touch regions, item slots, map colors, package selection, import reports, tag rendering and HUD textures.
 - Build a single Bunny Loader package under `com.bunnyloader.potatolabs`. Back up saves before changing package or signing key.
 - Import worlds, characters and their maps directly through Terraria’s Android document provider. Keep only read access and let the user release it. Compare existing copies, including maps, before allocating a new name.
 - Export worlds and characters with supported mod sidecars. Include character maps. Import standalone saves or ZIP archives without overwriting an existing save.
