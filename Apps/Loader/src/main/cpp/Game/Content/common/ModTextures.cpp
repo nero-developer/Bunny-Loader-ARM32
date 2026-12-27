@@ -46,8 +46,13 @@ struct Stats {
     uint64_t bytes = 0;
 };
 
+#if defined(__arm__)
+constexpr int kWorkers = 2;
+constexpr size_t kReadyLimit = size_t(24) << 20;
+#else
 constexpr int kWorkers = 4;
 constexpr size_t kReadyLimit = size_t(96) << 20;
+#endif
 constexpr size_t kWarmLimit = 8000;
 
 using Clock = std::chrono::steady_clock;

@@ -16,6 +16,10 @@ Based on <a href="https://github.com/JonataOliveiraa/Bunny-Loader">Bunny Loader<
   <a href="https://github.com/nero-developer/bunny-loader-arm32/releases">Releases</a>
 </p>
 
+## Beta testing
+
+The current beta stays on **v50**. Android builds carry a separate revision number. Back up your saves before updating. See [the beta checklist](Docs/BETA.md) for reproducible reports and the version policy.
+
 ## Public build
 
 This repository contains the ARMv7 loader. The bundled performance module is exclusive to the private build. Its package identity is reserved to prevent third-party imports from impersonating it.

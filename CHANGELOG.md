@@ -1,5 +1,11 @@
 # Changelog
 
+## v50 beta
+
+- Port the SetFactory overloads and named boolean set bounds checks for mod compatibility.
+- Limit background texture decoding to two workers on ARMv7. Stop queuing new decodes when ready buffers reach 24 MiB. Individual in-flight images can still exceed this threshold.
+- Adapt Mantovani's texture pack changes through [PR #54](https://github.com/JonataOliveiraa/Bunny-Loader/pull/54) at `a556aff7`. Includes inventory slot backgrounds, HUD fill ordering, minimap frames and layout textures.
+
 ## Unreleased
 
 ### Launcher and ARMv7 runtime

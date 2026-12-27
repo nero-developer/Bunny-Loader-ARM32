@@ -88,8 +88,9 @@ android {
         applicationId = if (playBuild || project.hasProperty("bl.arm32Only")) "com.bunnyloader.potatolabs" else "com.bunnyloader"
         minSdk = 24
         targetSdk = if (playBuild) 36 else 34
-        versionCode = commitCount
-        versionName = "0.5.13-beta"
+        val armPort = project.hasProperty("bl.arm32Only")
+        versionCode = if (armPort) providers.gradleProperty("bl.arm32Code").orNull?.toInt() ?: 51 else commitCount
+        versionName = if (armPort) providers.gradleProperty("bl.arm32Version").getOrElse("50") else "0.5.13-beta"
 
         // -Pbl.bench=true: o app de medicao (com.bunnyloader.bench), ao lado
         // do Bunny Loader de verdade. Traz os testes de BENCH_TESTS ligados e

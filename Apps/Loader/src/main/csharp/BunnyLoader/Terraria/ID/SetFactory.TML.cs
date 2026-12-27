@@ -71,6 +71,18 @@ public readonly partial struct SetFactory
         public bool[] RegisterBoolSet(bool defaultState, params int[] types)
         {
             bool[] set = factory.NewSet(defaultState);
+            int size = set.Length;
+            foreach (int type in types)
+            {
+                if (type < 0 || type >= 65536) throw new ArgumentOutOfRangeException(nameof(types), type, fullKey);
+                size = Math.Max(size, type + 1);
+            }
+            if (size > set.Length)
+            {
+                int start = set.Length;
+                Array.Resize(ref set, size);
+                if (defaultState) Array.Fill(set, true, start, size - start);
+            }
             foreach (int type in types)
                 set[type] = !defaultState;
             return factory.RegisterNamed(this, defaultState, set);
@@ -151,10 +163,39 @@ public readonly partial struct SetFactory
 
     public NamedSetKey CreateNamedSet(Mod mod, string key) => new(this, $"{mod.Name}/{key}");
 
+    // params overloads, as in tML; low priority so [a, b] is not ambiguous
+    [OverloadResolutionPriority(-1)]
+    public GameArray<bool> CreateBoolSet(params int[] types) => CreateBoolSet(false, types);
+
+    [OverloadResolutionPriority(-1)]
+    public GameArray<bool> CreateBoolSet(bool defaultState, params int[] types)
+    {
+        var values = GameArrayBuilder.Create<int>(types);
+        using var pin = new GameHandle(values.Pointer);
+        return CreateBoolSet(defaultState, values);
+    }
+
+    [OverloadResolutionPriority(-1)]
     public GameArray<int> CreateIntSet(int defaultState, params int[] inputs)
     {
         var values = GameArrayBuilder.Create<int>(inputs);
         using var pin = new GameHandle(values.Pointer);
         return CreateIntSet(defaultState, values);
+    }
+
+    [OverloadResolutionPriority(-1)]
+    public GameArray<ushort> CreateUshortSet(ushort defaultState, params ushort[] inputs)
+    {
+        var values = GameArrayBuilder.Create<ushort>(inputs);
+        using var pin = new GameHandle(values.Pointer);
+        return CreateUshortSet(defaultState, values);
+    }
+
+    [OverloadResolutionPriority(-1)]
+    public GameArray<float> CreateFloatSet(float defaultState, params float[] inputs)
+    {
+        var values = GameArrayBuilder.Create<float>(inputs);
+        using var pin = new GameHandle(values.Pointer);
+        return CreateFloatSet(defaultState, values);
     }
 }
