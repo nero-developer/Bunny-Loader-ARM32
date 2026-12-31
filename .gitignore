@@ -1,147 +1,53 @@
-# --- Android / Gradle ---
-*.iml
 .gradle/
-local.properties
-# Tokens do GitHub: o que o APK do catálogo (Apps/Catalog/) embute e o de publicar
-# mods no Bunny-Loader-Mods (publish.py, migrate_releases.py). Nunca no Git.
-_token.txt
-bunnyloadermodstoken.txt
-tokenmodscsharp.txt
-# Webhook privado usado pelo gerenciador para avisos no Discord.
-bunnyloaderdiscordwebhook.txt
 .idea/
-.DS_Store
-build/
-/captures/
-.externalNativeBuild/
+.kotlin/
 .cxx/
+*.iml
+.DS_Store
+local.properties
+build/
+
+out/
 *.apk
 *.aab
+
 *.keystore
-!debug.keystore
-# Chave e senhas do APK de release (ver keystore.properties.example).
 *.jks
 keystore.properties
 keystore-play.properties
-Assets/PlayDelivery/src/main/assets/
+_token.txt
+bunnyloadermodstoken.txt
+tokenmodscsharp.txt
+bunnyloaderdiscordwebhook.txt
 
-# --- Bunny Loader ---
-# Dumps do jogo: gerados localmente, NUNCA versionados.
-Dependencies/GameReferences/*
-!Dependencies/GameReferences/README.md
+/local/
+/wiki/
+app/src/main/jniLibs/arm64-v8a/*.so
+app/libs/unity-classes.jar
+app/libs/discord_partner_sdk.aar
+app/src/main/res/font/bunny.ttf
+play/src/main/assets/
 
-# QuickJS vendored sources (baixados localmente, ver third_party/README.md)
-Apps/Loader/src/main/cpp/ThirdParty/quickjs/
+csharp/**/bin/
+csharp/**/obj/
+tests/**/bin/
+tests/**/obj/
+tests/*/*/*.dll
+tests/ui/animbutton/Assets/TouchButtons/Penetrator.png
+tools/mods/csbuild/bin/
+tools/mods/csbuild/obj/
+tools/docs/ApiReference/bin/
+tools/docs/ApiReference/obj/
+tools/docs/ApiReference/missing.txt
+tools/docs/FnaInventory/bin/
+tools/docs/FnaInventory/obj/
 
-# APK modificado do jogo (copia alterada de jogo pago) e chaves — NUNCA versionar
-/out/
-*.keystore
-
-# artefatos temporarios do dev-cycle
-/.devcycle/
-
-# dir de trabalho do dex do CheatBridge (o header gerado E versionado)
-.cheatbridge/
-
-# Binários e assets do jogo — integração local, não versionada
-Apps/Loader/src/main/jniLibs/arm64-v8a/*.so
-Assets/GameData/src/main/assets/
-licensing-classes/
-
-# Cache do Python das ferramentas
 __pycache__/
 
-# Texturas de origem: arte do Terraria, nao vai para o repositorio.
-# So o README, que explica a convencao de nomes.
-Assets/Icons/*
-!Assets/Icons/README.md
-
-# Saida de build: APKs de 180+ MB, nada disso vai para o repositorio.
-out/
-
-# Sprites do jogo por ID: arte do Terraria, nao vai para o repositorio.
-# So o README, que explica a convencao.
-Assets/Sprites/*
-!Assets/Sprites/README.md
-
-# Log de erro do compilador Kotlin, gerado no build.
-.kotlin/
-
-# Caches do Tools/disasm: saem do Dependencies/GameReferences/ (dump do jogo) pelo prep.sh.
-Tools/disasm/*.pkl
-Tools/disasm/fstarts.txt
-Tools/disasm/dynsym.txt
-
-# Codigo do tModLoader/ExampleMod usado so como referencia local.
-exmod_tmod/
-exmod_tl/
-
-# Audio de teste do usuario, de origem desconhecida: fica fora do repositorio publico.
-/sounds/
-
-# Pacote temporario de mod do Tools/bench/run.sh (um por rodada).
-/blmod.*.tar
-
-# Os ports de textura moram no repositorio de mods (Bunny-Loader-Mods); o
-# clone que o publish.py mantem fica em build/mods-repo.
-/ports/
-
-# Componentes de terceiros que o build usa, mas que nao sao nossos para publicar:
-# as classes Java da Unity (procedencia em Apps/Loader/libs/README.md) e a fonte Andy
-# Bold, da Monotype (sem ela o build usa Apps/Loader/src/fontFallback).
-Apps/Loader/libs/unity-classes.jar
-Apps/Loader/libs/discord_partner_sdk.aar
-Apps/Loader/src/main/res/font/bunny.ttf
-
-# Saida do SDK do .NET (a API C# e os mods C# de teste)
-Apps/Loader/src/main/csharp/**/bin/
-Apps/Loader/src/main/csharp/**/obj/
-Tests/Mods/*/src/bin/
-Tests/Mods/*/src/obj/
-Tests/Mods/*/*.dll
-Tests/Mods/csanimbutton/Assets/TouchButtons/Penetrator.png
-
-# Saída do compilador dos mods com fontes (bin/MeuMod.dll + selo)
-Tests/Mods/*/bin/
-Tools/mods/csbuild/bin/
-Tools/mods/csbuild/obj/
-
-Tools/Docs/ApiReference/bin/
-Tools/Docs/ApiReference/obj/
-Tools/Docs/ApiReference/missing.txt
-Tools/Docs/FnaInventory/bin/
-Tools/Docs/FnaInventory/obj/
-
-# Clone da wiki do GitHub (fonte dos guias, repositório próprio).
-/wiki/
-
-*.so
-*.jks
+/local/
+/app/libs/*.jar
+/app/libs/*.aar
+**/*.so
 *.keystore
-*.p12
-*.apk
-*.aab
-*.zip
-**/global-metadata.dat
-**/.cxx/
-**/obj/
-local.properties
-
-/Assets/GameData/
-/Assets/Sprites/*
-!/Assets/Sprites/README.md
-*.dat
-*.dll
-*.unity3d
-*.pem
-*.pfx
-.env*
-**/bin/
-
-.kotlin/
-Dependencies/GameReferences/*
-!Dependencies/GameReferences/README.md
-Assets/GameData/
-Apps/Loader/src/main/jniLibs/**/*.so
-**/bin/
-**/obj/
+*.jks
+keystore.properties

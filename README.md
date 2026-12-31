@@ -1,41 +1,81 @@
-<h1 align="center">Bunny Loader ARM32</h1>
+<p align="center"><img src="docs/imagens/titulo.png" alt="Bunny Loader" width="373"></p>
 
-<p align="center"><strong>An unofficial port for 32-bit Android devices</strong><br>
-Based on <a href="https://github.com/JonataOliveiraa/Bunny-Loader">Bunny Loader</a> by JonataOliveiraa and contributors.</p>
+> **ARM32 integration preview** · [ARM32 changelog](changelogs/arm32/preview.md) · [Build guide](docs/arm32.md) · [API comparison](docs/arm32-api.md) | [Review checklist](docs/arm32-review.md)
+>
+> This branch targets armeabi-v7a and includes ARM32 Sodium. Upstream download links below refer to the original releases. This port is pending review.
+
 
 <p align="center">
-  <img alt="Android ARMv7" src="https://img.shields.io/badge/Android-armeabi--v7a-3DDC84?logo=android">
-  <img alt="C# and .NET 10" src="https://img.shields.io/badge/C%23-.NET%2010-512BD4?logo=dotnet">
-  <img alt="Source only" src="https://img.shields.io/badge/status-source%20only-d89b34">
-  <a href="LICENSE.md"><img alt="License" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-596982"></a>
+  <b>Play Terraria Mobile with mods, and make your own.</b>
 </p>
 
 <p align="center">
-  <a href="Docs/build-armv7.md">Build</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://github.com/nero-developer/bunny-loader-arm32/releases">Releases</a>
+  <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84">
+  <a href="https://github.com/JonataOliveiraa/Bunny-Loader/wiki/Bunny-Loader-vs-tModLoader"><img alt="tModLoader-style API" src="https://img.shields.io/badge/API-tModLoader--style-8a5cf6"></a>
+  <a href="LICENSE.md"><img alt="License: PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-orange"></a>
 </p>
 
-## Beta testing
+<p align="center">
+  <a href="https://discord.gg/HgH3CfC8yV"><img alt="Discord" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv9%2Finvites%2FHgH3CfC8yV%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&label=Discord&suffix=%20members&logo=discord&logoColor=white&color=5865F2"></a>
+  <a href="https://www.tiktok.com/@bunny_loader"><img alt="TikTok" src="https://img.shields.io/badge/TikTok-%40bunny__loader-000000?logo=tiktok&logoColor=white"></a>
+</p>
 
-The current beta stays on **v50**. Android builds carry a separate revision number. Back up your saves before updating. See [the beta checklist](Docs/BETA.md) for reproducible reports and the version policy.
+<p align="center">
+  <a href="https://discord.gg/eunzRDSvuj">Download</a> ·
+  <a href="https://github.com/JonataOliveiraa/Bunny-Loader/wiki">Wiki</a> ·
+  <a href="https://github.com/JonataOliveiraa/Bunny-Loader/wiki/Making-Mods">Make a mod</a> ·
+  <a href="https://discord.gg/HgH3CfC8yV">Community</a>
+</p>
 
-## Public build
+Bunny Loader is a mod loader for the Android version of Terraria. It opens the
+copy of the game installed on the device and runs a .NET runtime in the same
+process, where mods written in C# are loaded and can call and hook the game's
+own code.
 
-This repository contains the ARMv7 loader. The bundled performance module is exclusive to the private build. Its package identity is reserved to prevent third-party imports from impersonating it.
+The modding API is modeled on
+[tModLoader](https://github.com/tModLoader/tModLoader)'s, with the same
+namespaces, class names and member signatures.
+[Under the hood](https://github.com/JonataOliveiraa/Bunny-Loader/wiki/Under-the-Hood) explains how it works.
 
-## Source map
+[Terraria from Google Play](https://play.google.com/store/apps/details?id=com.and.games505.TerrariaPaid)
+is required, and no game files are distributed here. The code in this
+repository can be ahead of the latest release.
 
-[Loader](Apps/Loader) · [Catalog](Apps/Catalog) · [Examples](Examples) · [Native tests](Tests/Native) · [Tools](Tools)
+## Getting started
 
-## Mods and saves
+- **I want to play with mods:** read
+  [Installing Bunny Loader](https://github.com/JonataOliveiraa/Bunny-Loader/wiki/Installing-Bunny-Loader).
+- **I want to make mods:** read [Making mods](https://github.com/JonataOliveiraa/Bunny-Loader/wiki/Making-Mods).
+- **I want to work on Bunny Loader itself:** read
+  [CONTRIBUTING.md](CONTRIBUTING.md) and
+  [Building from source](https://github.com/JonataOliveiraa/Bunny-Loader/wiki/Building-From-Source).
 
-- Select packages in bulk or drag across the list.
-- Save a set of mods, preview changes and exchange `.blpack` files under **Packages → Modpacks**. Only install mods from sources you trust.
-- Install [Steam Workshop resource packs](Docs/resource-packs-steam-subpacks.md).
-- Open **Import from Terraria** and select **Players** or **Worlds** under Terraria. Grant read access to each folder once. Some devices also request the character’s map folder. Open Terraria first if it is missing from the picker.
-- Export a world or character to a ZIP. Character archives include explored maps. Saves from a newer game version may not load.
+## Documentation
 
-**Source only.** You need your own compatible copy of Terraria Mobile. Back up saves before switching builds.
+The full documentation is in the [wiki](https://github.com/JonataOliveiraa/Bunny-Loader/wiki).
+Coming from tModLoader? See
+[how the two compare](https://github.com/JonataOliveiraa/Bunny-Loader/wiki/Bunny-Loader-vs-tModLoader).
+See the [ARM32 changelog](changelogs/arm32/preview.md) for changes specific to this port.
 
-[Upstream](https://github.com/JonataOliveiraa/Bunny-Loader) · [Mantovani’s contributions](Docs/mantovani-ports.md) · [ARMv7 port](https://github.com/nero-developer) · [License](LICENSE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Trademarks](TRADEMARKS.md)
+## Get in touch
+
+Questions, bug reports and suggestions are welcome on
+[Discord](https://discord.gg/HgH3CfC8yV). News is also posted on
+[TikTok](https://www.tiktok.com/@bunny_loader).
+
+Please do not report security issues in public. Follow
+[SECURITY.md](SECURITY.md) instead.
+
+## Acknowledgments
+
+Bunny Loader builds on the work of the tModLoader team and of the Terraria
+modding community on mobile. See
+[ACKNOWLEDGMENTS.md](docs/legal/ACKNOWLEDGMENTS.md).
+
+## License
+
+Read [LICENSE.md](LICENSE.md) before using, changing or sharing Bunny Loader.
+[LICENSING.md](docs/legal/LICENSING.md) explains how it applies to each part of the
+project, [TRADEMARKS.md](docs/legal/TRADEMARKS.md) covers the name and the logo, and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the third-party
+components.

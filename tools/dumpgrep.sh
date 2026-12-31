@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+NAME="${1:?uso: dumpgrep.sh <Nome> [Namespace]}"
+WANT_NS="${2:-}"
+DUMP="$(cd "$(dirname "$0")/.." && pwd)/local/refs/dump.cs"
+
+[ -f "$DUMP" ] || { echo "local/refs/dump.cs nao existe — rode o tools/dump.sh" >&2; exit 1; }
+
+awk -v name="$NAME" -v want="$WANT_NS" '
+  /^\/\/ Namespace:/ { ns = (NF >= 3 ? $3 : "<global>"); next }
+  !inblock && $0 ~ ("(class|struct|enum|interface) " name "([ :<]|$)") {
+      if (want == "" || ns == want) {
+          inblock = 1
+          print "// Namespace: " ns
+          print
+      }
+      next
+  }
+  inblock { print; if ($0 ~ /^}/) { inblock = 0; print "" } }
+' "$DUMP"
