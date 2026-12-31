@@ -1,5 +1,9 @@
 # Changelog
 
+## ARMv7 mod compatibility
+
+Restored tile and shader bindings, matrix calls and hook names. See the [API report](Docs/arm32-api.md) for architecture-specific layouts.
+
 ## v50 beta
 
 - Port the SetFactory overloads and named boolean set bounds checks for mod compatibility.

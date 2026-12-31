@@ -1,0 +1,32 @@
+public BunnyLoader.Generated.RetBuf112 (0 members)
+public BunnyLoader.Generated.RetBuf20 (0 members)
+public BunnyLoader.Generated.RetBuf24 (0 members)
+public BunnyLoader.Generated.RetBuf28 (0 members)
+public BunnyLoader.Generated.RetBuf32 (0 members)
+public BunnyLoader.Generated.RetBuf36 (0 members)
+public BunnyLoader.Generated.RetBuf40 (0 members)
+public BunnyLoader.Generated.RetBuf44 (0 members)
+public BunnyLoader.Generated.RetBuf48 (0 members)
+public BunnyLoader.Generated.RetBuf56 (0 members)
+public BunnyLoader.Generated.RetBuf64 (0 members)
+BunnyLoader.Interop.GameString Microsoft.Xna.Framework.Input.GamePadCapabilities::__field16
+Microsoft.Xna.Framework.Input.GamePadType Microsoft.Xna.Framework.Input.GamePadCapabilities::__field48
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field36
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field37
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field38
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field39
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field40
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field41
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field42
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field43
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field44
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field45
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field46
+System.Boolean Microsoft.Xna.Framework.Input.GamePadCapabilities::__field47
+BunnyLoader.Interop.GameString Microsoft.Xna.Framework.Input.JoystickCapabilities::__field8
+System.Boolean Microsoft.Xna.Framework.Input.JoystickCapabilities::__field16
+System.Int32 Microsoft.Xna.Framework.Input.JoystickCapabilities::__field24
+System.Int32 Microsoft.Xna.Framework.Input.JoystickCapabilities::__field28
+BunnyLoader.Interop.GameArray`1<Microsoft.Xna.Framework.Input.ButtonState> Microsoft.Xna.Framework.Input.JoystickState::__field16
+BunnyLoader.Interop.GameArray`1<Microsoft.Xna.Framework.Input.JoystickHat> Microsoft.Xna.Framework.Input.JoystickState::__field24
+BunnyLoader.Interop.GameArray`1<System.Int32> Microsoft.Xna.Framework.Input.JoystickState::__field8

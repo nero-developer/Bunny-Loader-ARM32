@@ -12,15 +12,14 @@ namespace Terraria.Graphics.Shaders
             ShaderHandles.Keep(Pointer);
         }
 
-#if BL_ARM32
-        public void Apply() => Apply(default(GameNullable<DataStructures.DrawData>));
-#endif
-
         public void Apply(GameNullable<DataStructures.DrawData> drawData = default)
         {
             Apply_(drawData);
             KeepMatrix();
         }
+
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public void Apply() => Apply(default(GameNullable<DataStructures.DrawData>));
 
         public void Apply(Entity entity, GameNullable<DataStructures.DrawData> drawData)
         {
@@ -51,6 +50,9 @@ namespace Terraria.Graphics.Shaders
         static MiscShaderDictionary? misc;
 
         public static MiscShaderDictionary Misc => misc ??= new MiscShaderDictionary(() => Misc_.Pointer);
+
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public static ref GameObject __BinaryCompat_get_Misc() => ref Misc_;
     }
 
     public sealed unsafe class MiscShaderDictionary

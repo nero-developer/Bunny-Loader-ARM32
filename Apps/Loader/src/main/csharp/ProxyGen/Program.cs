@@ -18,11 +18,10 @@ static class Program
 
     static int Main(string[] args)
     {
-        if (args is ["--legacy-getters", var assembly])
-            return LegacyGetters.Add(assembly);
+        if (args.Length == 2 && args[0] == "--binary-compat") return BinaryCompat.Patch(args[1]);
 
-        string? dummy = null, outDir = null;
         int pointerSize = 8;
+        string? dummy = null, outDir = null;
         var typesFiles = new List<string>();
         for (int i = 0; i + 1 < args.Length; i += 2)
         {
@@ -44,7 +43,7 @@ static class Program
         }
         if (!File.Exists(Path.Combine(dummy, "Assembly-CSharp.dll")))
         {
-            Console.Error.WriteLine($"ProxyGen: {dummy}/Assembly-CSharp.dll not found (run tools/dump.sh, see refs/README.md)");
+            Console.Error.WriteLine($"ProxyGen: {dummy}/Assembly-CSharp.dll not found (run tools/dump.sh, which writes local/refs)");
             return 3;
         }
 
@@ -115,13 +114,16 @@ static class Program
         foreach (string m in missing) Console.WriteLine($"ProxyGen: skipped type {m}");
         if (listed.Count == 0)
         {
-            Console.Error.WriteLine($"ProxyGen: none of the listed types is in {dummy}/Assembly-CSharp.dll (see refs/README.md)");
+            Console.Error.WriteLine($"ProxyGen: none of the listed types is in {dummy}/Assembly-CSharp.dll (run tools/dump.sh again)");
             return 4;
         }
 
         var map = new TypeMap(listed.Select(TypeMap.Key).ToHashSet(), t => t.Assembly == gameAssembly, pointerSize);
         foreach (Type t in listed) map.RegisterFull(t);
         var emitter = new Emitter(map);
+        var hookReference = pointerSize == 4
+            ? new Emitter(new TypeMap(listed.Select(TypeMap.Key).ToHashSet(), t => t.Assembly == gameAssembly))
+            : null;
 
         var plans = new Dictionary<string, TypePlan>();
         var laidOut = new HashSet<string>();
@@ -137,7 +139,7 @@ static class Program
                     grew = true;
                 }
                 if (mode != GenMode.Full || plans.ContainsKey(key)) continue;
-                TypePlan plan = plans[key] = BuildPlan(type, map, emitter);
+                TypePlan plan = plans[key] = BuildPlan(type, map, emitter, hookReference);
                 foreach (MethodModel m in plan.Methods.Concat(plan.Ctors).Concat(plan.Generics.SelectMany(g => g.Instances).Select(i => i.Closed)))
                     emitter.ResolveDelegates(m);
                 grew = true;
@@ -267,7 +269,7 @@ static class Program
         for (Type? b = t.BaseType; b != null && map.IsGame(b) && !b.IsGenericType; b = b.BaseType) yield return b;
     }
 
-    static TypePlan BuildPlan(Type t, TypeMap map, Emitter emitter)
+    static TypePlan BuildPlan(Type t, TypeMap map, Emitter emitter, Emitter? hookReference)
     {
         var plan = new TypePlan();
         bool isStatic = t.IsAbstract && t.IsSealed;
@@ -425,10 +427,20 @@ static class Program
             if (model != null) hookable.Add(model);
         }
         var byName = hookable.GroupBy(h => h.Method.Name).ToDictionary(g => g.Key, g => g.Count());
+        var single = new HashSet<MethodBase>();
+        if (hookReference != null)
+        {
+            foreach (var group in hookable.GroupBy(h => h.Method.Name))
+            {
+                if (byName[group.Key] == 1) continue;
+                var shared = group.Where(h => hookReference.Model(h.Method, t, true) != null).Take(2).ToArray();
+                if (shared.Length == 1) single.Add(shared[0].Method);
+            }
+        }
         var events = new HashSet<string>();
         foreach (MethodModel h in hookable)
         {
-            string ev = byName[h.Method.Name] == 1 ? h.Method.Name : h.Method.Name + "_" + string.Join("_", h.Params.Select(Token));
+            string ev = byName[h.Method.Name] == 1 || single.Contains(h.Method) ? h.Method.Name : h.Method.Name + "_" + string.Join("_", h.Params.Select(Token));
             if (h.Params.Count == 0 && byName[h.Method.Name] > 1) ev = h.Method.Name;
             string id = TypeMap.Ident(ev);
             while (!events.Add(id)) id += "_";
@@ -768,6 +780,8 @@ static class Program
             if (p.Get != null && p.Set == null && p.HoldsReference)
             {
                 sb.Append(ind).Append($"public {st}ref readonly {type} {p.Name} => ref {RT}.GameSlot<{type}>.Hold({getName}());\n");
+                sb.Append(ind).Append("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]\n");
+                sb.Append(ind).Append($"public {st}{type} {BinaryCompat.Prefix}get_{p.Name.TrimStart('@')}() => {getName}();\n");
                 continue;
             }
             sb.Append(ind).Append($"public {st}{type} {p.Name}\n").Append(ind).Append("{\n");

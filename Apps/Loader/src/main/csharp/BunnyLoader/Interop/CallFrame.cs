@@ -7,7 +7,11 @@ namespace BunnyLoader.Interop;
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct CallFrame
 {
+#if BL_ARM32
+    public fixed long X[28];
+#else
     public fixed long X[16];
+#endif
     public fixed ulong D[8];
     public IntPtr Indirect;
     public RetKind Ret;

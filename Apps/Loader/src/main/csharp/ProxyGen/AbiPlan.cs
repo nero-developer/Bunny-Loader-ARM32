@@ -61,7 +61,7 @@ static class Aapcs
             arg.X = word;
             arg.XCount = (size + 3) / 4;
             word += arg.XCount;
-            if (size <= 0 || word > 32 || (!address && use.Align > 8))
+            if (size <= 0 || word > 56 || (!address && use.Align > 8))
             {
                 plan.Error = $"argument '{arg.Name}' does not fit the ARM32 call frame";
                 return plan;

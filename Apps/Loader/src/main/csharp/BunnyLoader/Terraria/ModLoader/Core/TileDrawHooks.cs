@@ -26,6 +26,7 @@ internal static unsafe partial class TileHooks
 
     static GameHandle? drawHandle;
 
+    static readonly List<Point> vineRoots = new(), reverseVineRoots = new();
     static bool drawing;
 
     internal static int Scan(ref int[] cells, int x, int y, int width, int height, uint mask)
@@ -132,6 +133,42 @@ internal static unsafe partial class TileHooks
             vines.Add(new Point(i, j));
     }
 
+    internal static bool AddVineRoot(int i, int j, bool reverse)
+    {
+        if (!drawing)
+            return false;
+
+        int y = j;
+        if (reverse)
+        {
+            for (int k = j; k < Main.maxTilesY; k++)
+            {
+                if (WorldGen.TopEdgeCanBeAttachedTo(i, k) || !Main.tile[i, k].HasTile)
+                {
+                    y = k - 1;
+                    break;
+                }
+            }
+        }
+        else
+        {
+            for (int k = j - 1; k > 0; k--)
+            {
+                if (WorldGen.BottomEdgeCanBeAttachedTo(i, k) || !Main.tile[i, k].HasTile)
+                {
+                    y = k + 1;
+                    break;
+                }
+            }
+        }
+
+        List<Point> roots = reverse ? reverseVineRoots : vineRoots;
+        var root = new Point(i, y);
+        if (!roots.Contains(root))
+            roots.Add(root);
+        return true;
+    }
+
     static void Draw(On_TileDrawing.orig_PostDrawTiles orig, TileDrawing self, bool solid, bool targets, bool intoTargets)
     {
         orig(self, solid, targets, intoTargets);
@@ -150,6 +187,8 @@ internal static unsafe partial class TileHooks
         drawing = true;
         special.Clear();
         vines.Clear();
+        vineRoots.Clear();
+        reverseVineRoots.Clear();
         if (drawHandle == null)
             drawHandle = new GameHandle(TileDrawInfo.New().Pointer);
         bool globalHidden = TileLoader.Hooks.PreDraw.Length > 0 || TileLoader.Hooks.DrawEffects.Length > 0;
@@ -209,9 +248,9 @@ internal static unsafe partial class TileHooks
                     info.glowTexture = default;
                     info.glowSourceRect = default;
                     info.glowColor = default;
+                    mod?.DrawEffects(i, j, batch, ref info);
                     foreach (GlobalTile global in TileLoader.Hooks.DrawEffects)
                         global.DrawEffects(i, j, type, batch, ref info);
-                    mod?.DrawEffects(i, j, batch, ref info);
                     if (draw && hidden && info.tileWidth > 0 && info.tileHeight > info.halfBrickHeight)
                     {
                         var source = new Rectangle(info.tileFrameX + info.addFrX, info.tileFrameY + info.addFrY, info.tileWidth, info.tileHeight - info.halfBrickHeight);
@@ -239,6 +278,10 @@ internal static unsafe partial class TileHooks
                     global.SpecialDraw(point.X, point.Y, type, batch);
             }
 
+            for (int k = 0; k < vineRoots.Count; k++)
+                self.DrawVineStrip(Main.screenPosition, Vector2.Zero, vineRoots[k].X, vineRoots[k].Y);
+            for (int k = 0; k < reverseVineRoots.Count; k++)
+                self.DrawRisingVineStrip(Main.screenPosition, Vector2.Zero, reverseVineRoots[k].X, reverseVineRoots[k].Y);
             for (int k = 0; k < vines.Count; k++)
             {
                 Point point = vines[k];

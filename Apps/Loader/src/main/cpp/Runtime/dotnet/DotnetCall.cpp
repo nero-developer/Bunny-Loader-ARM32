@@ -41,10 +41,10 @@ Result callArm(void* fn, const uint32_t* words, std::index_sequence<I...>) {
 
 void runArm(const Pending& call) {
     CallFrame& frame = *call.frame;
-    uint32_t words[32];
+    uint32_t words[56];
     static_assert(sizeof(words) == sizeof(frame.x));
     std::memcpy(words, frame.x, sizeof(words));
-    constexpr auto indices = std::make_index_sequence<32>{};
+    constexpr auto indices = std::make_index_sequence<56>{};
     switch (static_cast<RetKind>(frame.ret)) {
         case RetKind::ArmVoid:
         case RetKind::ArmIndirect:

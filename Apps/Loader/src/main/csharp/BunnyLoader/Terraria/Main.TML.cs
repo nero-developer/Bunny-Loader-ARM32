@@ -5,6 +5,8 @@ namespace Terraria;
 
 public readonly partial struct Main
 {
+    public static unsafe ref TileData tile => ref *(TileData*)TileMemory.World;
+
     static SceneMetrics currentSceneMetrics;
 
     public static ref SceneMetrics SceneMetrics

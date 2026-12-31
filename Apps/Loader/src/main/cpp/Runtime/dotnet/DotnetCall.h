@@ -4,7 +4,11 @@
 namespace bl::dotnet {
 
 struct CallFrame {
+#if defined(__arm__)
+    int64_t x[28];
+#else
     int64_t x[16];
+#endif
     uint64_t d[8];
     void* indirect;
     int32_t ret;
